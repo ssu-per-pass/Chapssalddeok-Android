@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "moe.misakachan.fiterview"
+    namespace = "moe.misakachan.chapssalddeok"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "moe.misakachan.fiterview"
+        applicationId = "moe.misakachan.chapssalddeok"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

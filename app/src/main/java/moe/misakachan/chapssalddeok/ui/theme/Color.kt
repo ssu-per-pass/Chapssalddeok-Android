@@ -1,4 +1,4 @@
-package moe.misakachan.fiterview.ui.theme
+package moe.misakachan.chapssalddeok.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

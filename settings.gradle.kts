@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Fiterview"
+rootProject.name = "Chapssalddeok"
 include(":app")
  
