@@ -146,6 +146,14 @@ class ConnectionCheckViewModel(
         "종료. 리포트 ${report.verdictLabel} ${report.overallScore}점 (${System.currentTimeMillis() - started}ms)"
     }
 
+    /** 가장 최근 면접의 리포트를 만든다(이미 있으면 그대로 돌려받는다). */
+    fun report() = run("POST /api/v1/interviews/{id}/report") {
+        val id = api.history().firstOrNull()?.sessionId ?: error("면접이 없습니다")
+        val started = System.currentTimeMillis()
+        val r = api.createReport(id)
+        "${r.verdictLabel} ${r.overallScore}점 (${System.currentTimeMillis() - started}ms)"
+    }
+
     fun history() = run("GET /api/v1/interviews") { "${api.history().size}건" }
 
     fun schedules() = run("GET /api/v1/phone-schedules") { "${api.listSchedules().size}건" }
@@ -183,6 +191,7 @@ fun ConnectionCheckRoute(onBack: () -> Unit, viewModel: ConnectionCheckViewModel
         onUploadResume = { viewModel.uploadResume(context, it) },
         onCreateInterview = viewModel::createInterview,
         onRunInterview = { viewModel.runInterview(context, it) },
+        onReport = viewModel::report,
         onHistory = viewModel::history,
         onSchedules = viewModel::schedules,
     )
@@ -200,6 +209,7 @@ fun ConnectionCheckScreen(
     onUploadResume: (Uri) -> Unit,
     onCreateInterview: () -> Unit,
     onRunInterview: (Uri) -> Unit,
+    onReport: () -> Unit,
     onHistory: () -> Unit,
     onSchedules: () -> Unit,
 ) {
@@ -214,6 +224,7 @@ fun ConnectionCheckScreen(
         AppButton("4. 이력서 PDF 올리기", { picker.launch("application/pdf") })
         AppButton("5. 면접 만들기(AI 질문 생성)", onCreateInterview)
         AppButton("6. 면접 진행(WAV 음성으로 답변)", { wavPicker.launch("audio/*") })
+        AppSecondaryButton("최근 면접 리포트 만들기", onReport)
         AppSecondaryButton("면접 기록", onHistory)
         AppSecondaryButton("전화 면접 예약 목록", onSchedules)
         SectionTitle("결과")
@@ -227,7 +238,7 @@ private fun ConnectionCheckPreview() {
     ChapssalddeokTheme {
         ConnectionCheckScreen(
             ConnectionCheckUiState("a@b.c", listOf("GET /health → 정상")),
-            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
         )
     }
 }
