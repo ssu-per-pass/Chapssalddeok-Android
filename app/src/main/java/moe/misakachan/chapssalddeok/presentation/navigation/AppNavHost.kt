@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckRoute
 import moe.misakachan.chapssalddeok.presentation.history.HistoryEntry
 import moe.misakachan.chapssalddeok.presentation.history.HistoryScreen
 import moe.misakachan.chapssalddeok.presentation.home.HomeActions
@@ -35,6 +36,7 @@ object Routes {
     const val REPORT = "report"
     const val HISTORY = "history"
     const val PHONE = "phone"
+    const val CONNECTION_CHECK = "debug/connection"
 }
 
 /**
@@ -50,10 +52,12 @@ fun AppNavHost() {
 
     NavHost(navController = nav, startDestination = Routes.LOGIN) {
         composable(Routes.LOGIN) {
-            LoginScreen(onLogin = {
-                nav.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } }
-            })
+            LoginScreen(
+                onLogin = { nav.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } } },
+                onConnectionCheck = { nav.navigate(Routes.CONNECTION_CHECK) },
+            )
         }
+        composable(Routes.CONNECTION_CHECK) { ConnectionCheckRoute(onBack = back) }
         composable(Routes.HOME) {
             HomeRoute(
                 HomeActions(
