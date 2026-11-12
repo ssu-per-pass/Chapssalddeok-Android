@@ -28,5 +28,5 @@ val appModules = listOf(
     networkModule,
     module { single<WelcomeRepository> { LocalWelcomeRepository(get()) } },
     module { viewModel { HomeViewModel(get()) } },
-    module { viewModel { ConnectionCheckViewModel(get(), get()) } },
+    module { viewModel { ConnectionCheckViewModel(get(), get(), get()) } },
 )
