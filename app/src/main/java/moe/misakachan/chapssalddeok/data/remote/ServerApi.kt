@@ -2,6 +2,7 @@ package moe.misakachan.chapssalddeok.data.remote
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpRequestBuilder
@@ -127,5 +128,11 @@ class ServerApi(
 /** 앱용 HttpClient 구성(JSON, WebSocket). 엔진(OkHttp, 테스트는 MockEngine)은 만드는 쪽이 정한다. */
 fun HttpClient.withAppPlugins(): HttpClient = this.config {
     install(ContentNegotiation) { json(apiJson) }
+    // 이력서 추출과 AI 질문·리포트 생성은 서버에서 수십 초 걸릴 수 있어 기본값(10초)보다 넉넉히 둔다.
+    install(HttpTimeout) {
+        connectTimeoutMillis = 15_000
+        requestTimeoutMillis = 120_000
+        socketTimeoutMillis = 120_000
+    }
     install(WebSockets)
 }
