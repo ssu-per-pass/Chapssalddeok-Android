@@ -71,7 +71,7 @@ fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSe
                 )
                 AppTextField(state.jobRole, actions.onJobRoleChange, label = "지원 직무", placeholder = "예: 안드로이드 개발", style = AppFieldStyle.Filled)
                 Text("진행 시간", style = AppTheme.typography.label, color = AppTheme.colors.textPrimary)
-                AppOptionCardGroup(lengthOptions, state.length, actions.onLengthChange, columns = 3)
+                AppOptionCardGroup(lengthOptions, state.length, actions.onLengthChange, columns = 3, compact = true)
                 AppSwitchRow(
                     "꼬리질문으로 더 깊게 연습하기", state.followUp, actions.onFollowUpChange,
                     description = "답변에 따라 최대 2단계까지 이어져요.",

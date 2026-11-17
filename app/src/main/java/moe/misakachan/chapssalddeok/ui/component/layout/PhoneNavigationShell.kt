@@ -77,9 +77,6 @@ fun PhoneNavigationShell(
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(AppTheme.colors.background).statusBarsPadding()) {
-        moe.misakachan.chapssalddeok.ui.component.AppButton(
-            "설정", LocalSampleSettings.current, variant = moe.misakachan.chapssalddeok.ui.component.AppButtonVariant.Text,
-            fullWidth = false)
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         AppBottomNavigationBar(selected, onSelect)
     }

@@ -53,27 +53,42 @@ fun AppOptionCard(
     modifier: Modifier = Modifier,
     description: String? = null,
     enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(AppTheme.dimens.controlRadius)
-    Row(
-        modifier
-            .clip(shape)
-            .background(if (selected) colors.primarySoft else colors.surface, shape)
-            .border(1.dp, if (selected) colors.primaryBorder else colors.border, shape)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AppRadioIndicator(selected)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val cardModifier = modifier
+        .clip(shape)
+        .background(if (selected) colors.primarySoft else colors.surface, shape)
+        .border(1.dp, if (selected) colors.primaryBorder else colors.border, shape)
+        .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 16.dp)
+    val labels: @Composable () -> Unit = {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
             Text(
                 title,
                 style = AppTheme.typography.subtitle.copy(fontSize = AppTheme.typography.bodyStrong.fontSize * 1.15f),
                 color = if (selected) colors.primary else colors.textPrimary,
+                maxLines = if (compact) 1 else Int.MAX_VALUE,
+                softWrap = !compact,
             )
             if (description != null) Text(description, style = AppTheme.typography.caption, color = colors.textSecondary)
+        }
+    }
+    if (compact) {
+        Column(cardModifier, horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppRadioIndicator(selected)
+            labels()
+        }
+    } else {
+        Row(cardModifier, verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppRadioIndicator(selected)
+            labels()
         }
     }
 }
@@ -92,9 +107,11 @@ fun <T> AppOptionCardGroup(
     modifier: Modifier = Modifier,
     columns: Int = options.size.coerceAtLeast(1),
     enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
+    val effectiveColumns = if (compact && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 1 else columns.coerceAtLeast(1)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        options.chunked(columns.coerceAtLeast(1)).forEach { row ->
+        options.chunked(effectiveColumns).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { option ->
                     AppOptionCard(
@@ -103,10 +120,11 @@ fun <T> AppOptionCardGroup(
                         selected = option.value == selected,
                         onClick = { onSelected(option.value) },
                         enabled = enabled,
+                        compact = compact,
                         modifier = Modifier.weight(1f),
                     )
                 }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(effectiveColumns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
