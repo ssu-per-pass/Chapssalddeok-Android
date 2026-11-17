@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import moe.misakachan.chapssalddeok.R
 import moe.misakachan.chapssalddeok.ui.component.AppIcons
 
@@ -36,6 +37,7 @@ data class AppNavItem(val destination: AppNavDestination, val label: String)
 @Composable
 fun rememberNavigationItems(@MenuRes menu: Int = R.menu.main_navigation): List<AppNavItem> {
     val context = LocalContext.current
+    val fallback = AppNavDestination.entries.map { AppNavItem(it, stringResource(it.label)) }
     return remember(context, menu) {
         runCatching {
             val popup = PopupMenu(context, View(context))
@@ -45,6 +47,6 @@ fun rememberNavigationItems(@MenuRes menu: Int = R.menu.main_navigation): List<A
                 AppNavDestination.fromMenuId(item.itemId)?.let { AppNavItem(it, item.title.toString()) }
             }
         }.getOrNull()?.takeIf { it.isNotEmpty() }
-            ?: AppNavDestination.entries.map { AppNavItem(it, context.getString(it.label)) }
+            ?: fallback
     }
 }
