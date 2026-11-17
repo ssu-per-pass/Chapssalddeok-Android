@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 주 내비게이션 항목. 폰은 하단 바, 태블릿·폴더블은 왼쪽 사이드바에 같은 목록을 쓴다. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_nav_home"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/nav_interview"
+        android:icon="@drawable/ic_nav_interview"
+        android:title="@string/nav_interview" />
+    <item
+        android:id="@+id/nav_resume"
+        android:icon="@drawable/ic_nav_resume"
+        android:title="@string/nav_resume" />
+    <item
+        android:id="@+id/nav_history"
+        android:icon="@drawable/ic_nav_history"
+        android:title="@string/nav_history" />
+    <item
+        android:id="@+id/nav_phone"
+        android:icon="@drawable/ic_nav_phone"
+        android:title="@string/nav_phone" />
+</menu>
