@@ -1,3 +1,23 @@
 <resources>
-    <string name="app_name">Fiterview</string>
+    <string name="app_name">찹쌀떡</string>
+    <string name="home_welcome">찹쌀떡에 오신 것을 환영합니다</string>
+
+    <!-- 브랜드 -->
+    <string name="brand_tagline">나다운 답변을 만드는 시간</string>
+    <string name="brand_logo_description">찹쌀떡 로고</string>
+
+    <!-- 내비게이션(res/menu/main_navigation.xml) -->
+    <string name="nav_home">홈</string>
+    <string name="nav_interview">모의면접</string>
+    <string name="nav_resume">내 이력서</string>
+    <string name="nav_history">면접 기록</string>
+    <string name="nav_phone">전화면접</string>
+    <string name="nav_settings">설정</string>
+
+    <!-- 공통 -->
+    <string name="action_back">뒤로</string>
+    <string name="action_close">닫기</string>
+    <string name="dropdown_placeholder">선택해 주세요</string>
+    <string name="verdict_pass">찹쌀떡</string>
+    <string name="verdict_fail">미역국</string>
 </resources>

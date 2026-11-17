@@ -1,0 +1,85 @@
+package moe.misakachan.chapssalddeok.presentation.interview
+
+import androidx.compose.runtime.Composable
+import moe.misakachan.chapssalddeok.ui.component.AppButtonVariant
+import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
+import moe.misakachan.chapssalddeok.ui.theme.AppTheme
+
+/**
+ * 면접 진행 단계.
+ * ASKING=면접관이 질문을 읽는 중, READY=답변을 시작할 수 있음, LISTENING=답변 녹음 중,
+ * PROCESSING=답변 인식·꼬리질문 준비 중, FINISHED=면접 끝.
+ */
+enum class RoomPhase { ASKING, READY, LISTENING, PROCESSING, FINISHED }
+
+/** 서버 `question`/`transcript`/`filler` 이벤트를 화면 상태로 옮긴 모양. 카메라 미리보기는 연동 단계에서 이 위에 얹는다. */
+data class InterviewRoomUiState(
+    val number: Int = 1,
+    val total: Int = 5,
+    val question: String = "",
+    val transcript: String? = null,
+    val phase: RoomPhase = RoomPhase.ASKING,
+    val notice: String? = null,
+    val category: String? = null,
+    val hint: String? = null,
+    val modeLabel: String = "연습 모드",
+    val jobRole: String = "",
+    /** 연습 모드에서만 값이 있다(실전 모드는 시간을 보여주지 않는다). */
+    val elapsedText: String? = null,
+    val answerElapsedText: String = "00:00",
+    val pausable: Boolean = true,
+    val cameraOn: Boolean = true,
+)
+
+data class InterviewRoomActions(
+    val onStartAnswer: () -> Unit = {},
+    val onEndAnswer: () -> Unit = {},
+    val onPause: () -> Unit = {},
+    val onFinish: () -> Unit = {},
+    val onViewReport: () -> Unit = {},
+)
+
+/** 화면 종류에 맞는 면접 진행 화면을 고른다. 태블릿·폰은 파일이 따로이고 같은 상태와 동작을 받는다. */
+@Composable
+fun InterviewRoomScreen(state: InterviewRoomUiState, actions: InterviewRoomActions = InterviewRoomActions()) {
+    when (AppTheme.formFactor) {
+        AppFormFactor.Tablet -> InterviewRoomTabletScreen(state, actions)
+        AppFormFactor.Phone -> InterviewRoomPhoneScreen(state, actions)
+    }
+}
+
+/** 하단 조작 줄에 보여줄 내용. 단계마다 상태 글, 버튼 글, 활성 여부가 정해진다. */
+internal data class RoomControl(
+    val title: String,
+    val description: String?,
+    val recording: Boolean = false,
+    val secondary: String? = null,
+    val primary: String? = null,
+    val primaryEnabled: Boolean = true,
+    val primaryVariant: AppButtonVariant = AppButtonVariant.Primary,
+)
+
+internal fun InterviewRoomUiState.control(): RoomControl = when (phase) {
+    RoomPhase.ASKING -> RoomControl("질문을 듣고 있어요", "질문 재생 중에는 답변을 녹음하지 않아요.", primary = "질문 재생 중", primaryEnabled = false)
+    RoomPhase.READY -> RoomControl("답변할 준비가 되면 눌러주세요", "버튼을 누르면 녹음이 시작돼요.", primary = "눌러서 답변하기")
+    RoomPhase.LISTENING -> RoomControl(
+        "답변 녹음 중  $answerElapsedText", "말을 마쳤다면 답변 완료를 눌러주세요.", recording = true,
+        secondary = if (pausable) "일시정지" else null, primary = "답변 완료",
+    )
+    RoomPhase.PROCESSING -> RoomControl("답변을 정리하고 있어요", notice ?: "다음 질문을 준비하는 중이에요.", primary = "잠시만요", primaryEnabled = false)
+    RoomPhase.FINISHED -> RoomControl("면접이 끝났어요", "수고하셨어요. 리포트에서 결과를 확인해보세요.", primary = "리포트 보기")
+}
+
+internal fun InterviewRoomUiState.speakerLabel(): String? = when (phase) {
+    RoomPhase.ASKING -> "AI 면접관이 질문하고 있어요"
+    RoomPhase.PROCESSING -> "AI 면접관이 다음 질문을 준비해요"
+    else -> "AI 면접관"
+}
+
+internal val sampleRoomAsking = InterviewRoomUiState(
+    number = 2, total = 5, question = "앱 개발 과정에서 가장 어려웠던 문제는 무엇이고, 어떻게 해결했나요?",
+    phase = RoomPhase.ASKING, category = "프로젝트 경험", hint = "내 이력서의 '면접 리허설' 프로젝트 기반 질문",
+    jobRole = "안드로이드 개발", elapsedText = "05:00",
+)
+internal val sampleRoomListening = sampleRoomAsking.copy(phase = RoomPhase.LISTENING, answerElapsedText = "01:24", elapsedText = "06:30", transcript = "음 그러니까 저는…")
+internal val sampleRoomProcessing = sampleRoomAsking.copy(phase = RoomPhase.PROCESSING, notice = "답변을 분석하는 중이에요.")

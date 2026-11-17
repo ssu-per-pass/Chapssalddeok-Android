@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Fiterview" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- 앱은 라이트 테마 하나만 쓴다(디자인이 라이트뿐). 창 배경을 먼저 칠해서 첫 화면이 깜빡이지 않게 한다. -->
+    <style name="Theme.Chapssalddeok" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+    </style>
 </resources>
