@@ -65,7 +65,7 @@ fun AppCard(
 @Composable
 fun AppCardHeader(title: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, style = AppTheme.typography.subtitle, color = AppTheme.colors.textPrimary)
+        Text(title, modifier = Modifier.weight(1f).padding(end = 12.dp), style = AppTheme.typography.subtitle, color = AppTheme.colors.textPrimary)
         trailing?.invoke()
     }
 }

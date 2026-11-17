@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 fun ColumnScope.StandardSidebarFooter(
     userName: String,
     status: String = "취업 준비 중",
-    onSchedule: () -> Unit = {},
+    onSchedule: () -> Unit = LocalSampleSchedule.current,
 ) {
     AppSidebarPromoCard(
         title = "면접 일정, 한눈에",
@@ -21,5 +21,6 @@ fun ColumnScope.StandardSidebarFooter(
         actionLabel = "캘린더 확인하기",
         onAction = onSchedule,
     )
+    AppSidebarItem("설정", moe.misakachan.chapssalddeok.ui.component.AppIcons.Settings, false, LocalSampleSettings.current)
     AppProfileCard(name = userName.ifBlank { "나" }, status = status)
 }

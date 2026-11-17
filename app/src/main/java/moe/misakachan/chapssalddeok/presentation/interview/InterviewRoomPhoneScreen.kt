@@ -56,7 +56,8 @@ fun InterviewRoomPhoneScreen(state: InterviewRoomUiState, actions: InterviewRoom
                 indicator = {
                     when (state.phase) {
                         RoomPhase.ASKING -> AppWaveform()
-                        RoomPhase.LISTENING -> Unit
+                        RoomPhase.READY -> moe.misakachan.chapssalddeok.ui.component.AppButton("질문 다시 듣기", actions.onReplay, variant = moe.misakachan.chapssalddeok.ui.component.AppButtonVariant.Text, fullWidth = false)
+                        RoomPhase.LISTENING -> AppProgressDots(10, 3)
                         else -> AppProgressDots(10, 3)
                     }
                 },

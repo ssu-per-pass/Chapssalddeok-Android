@@ -4,7 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Text
+import moe.misakachan.chapssalddeok.ui.component.*
+import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,26 +28,57 @@ import moe.misakachan.chapssalddeok.ui.preview.PreviewTablet
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
-/** 태블릿·폴더블 면접 기록: 왼쪽 점수 추이 그래프, 오른쪽 기록 목록. 디자인 시안이 없어서 공통 컴포넌트로 구성한 임시 화면이다. */
+/** Figma 218:5673: full-width practice list, with sorting and date filters. */
 @Composable
 fun HistoryTabletScreen(state: HistoryUiState, actions: HistoryActions) {
+    var oldestFirst by rememberSaveable { mutableStateOf(false) }
+    var filters by rememberSaveable { mutableStateOf(state.filtersExpanded) }
+    var media by rememberSaveable { mutableStateOf("전체") }
+    var days by rememberSaveable { mutableStateOf(0) }
+    val entries = state.entries.filter { entry ->
+        (media == "전체" || entry.media == media) && (days == 0 || runCatching {
+            java.time.LocalDate.parse(entry.date).isAfter(java.time.LocalDate.now().minusDays(days.toLong()))
+        }.getOrDefault(false))
+    }.sortedByDescending { it.date }.let { if (oldestFirst) it.reversed() else it }
     TabletNavigationShell(
         selected = AppNavDestination.History,
         onSelect = actions.onNavigate,
         sidebarFooter = { StandardSidebarFooter(state.userName) },
     ) {
         AppPage {
-            AppPageHeader(title = "면접 기록", eyebrow = "HISTORY", subtitle = "연습할수록 점수가 어떻게 달라지는지 살펴보세요.")
-            if (state.entries.isEmpty()) {
-                AppCard { EmptyState("아직 면접 기록이 없어요.\n첫 모의면접을 시작해보세요.") }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
-                    AppCard(Modifier.weight(1f), spacing = 16.dp) {
-                        AppCardHeader("점수 추이")
-                        AppScoreBars(state.scoreBars())
-                    }
-                    Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        state.entries.forEach { HistoryEntryCard(it, onOpen = { actions.onOpen(it) }) }
+            AppPageHeader(title = "쌓인 연습만큼, 달라지는 나의 답변", eyebrow = "MY INTERVIEW HISTORY",
+                subtitle = "지난 연습을 돌아보고, 다음 면접의 자신감을 만들어보세요.")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("총 ${entries.size}개의 연습", Modifier.weight(1f), color = AppTheme.colors.textSecondary)
+                AppButton(if (oldestFirst) "오래된순" else "최신순", { oldestFirst = !oldestFirst },
+                    variant = AppButtonVariant.Text, fullWidth = false)
+                AppButton("필터", { filters = !filters }, variant = AppButtonVariant.Text, fullWidth = false)
+            }
+            if (filters) AppCard {
+                AppSegmentedTabs(listOf("전체", "영상 면접", "음성 면접", "전화면접").map { AppTabOption(it, it) }, media, { media = it })
+                AppSegmentedTabs(listOf(AppTabOption(0, "전체"), AppTabOption(7, "최근 7일"), AppTabOption(30, "최근 30일")),
+                    days, { days = it })
+            }
+            if (entries.isEmpty()) AppCard {
+                Column(Modifier.fillMaxWidth().height(560.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    AppIcon(AppIcons.NavHistory, tint = AppTheme.colors.primary, size = 64.dp)
+                    Text("아직 첫 번째 연습을 기다리고 있어요", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
+                    Text("모의면접을 마치면 이곳에 기록과 피드백이 쌓여요.", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                    AppButton("첫 모의면접 시작하기", { actions.onNavigate(AppNavDestination.Interview) }, fullWidth = false)
+                }
+            }
+            entries.forEach { entry ->
+                AppCard(Modifier.fillMaxWidth(), onClick = { actions.onOpen(entry) }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.width(128.dp)) {
+                            Text(entry.date.replace("-", "."), style = AppTheme.typography.body, color = AppTheme.colors.textPrimary)
+                            Text(entry.time, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${entry.jobRole} 모의면접", style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
+                            Text("${entry.media} · ${entry.duration}", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                        }
+                        Text("›", color = AppTheme.colors.textSecondary)
                     }
                 }
             }

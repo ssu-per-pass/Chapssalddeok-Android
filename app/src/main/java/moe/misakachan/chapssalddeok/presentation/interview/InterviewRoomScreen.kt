@@ -29,11 +29,14 @@ data class InterviewRoomUiState(
     val answerElapsedText: String = "00:00",
     val pausable: Boolean = true,
     val cameraOn: Boolean = true,
+    val immersive: Boolean = false,
+    val interviewerFace: String = "기본 면접관",
 )
 
 data class InterviewRoomActions(
     val onStartAnswer: () -> Unit = {},
     val onEndAnswer: () -> Unit = {},
+    val onReplay: () -> Unit = {},
     val onPause: () -> Unit = {},
     val onFinish: () -> Unit = {},
     val onViewReport: () -> Unit = {},
@@ -42,6 +45,7 @@ data class InterviewRoomActions(
 /** 화면 종류에 맞는 면접 진행 화면을 고른다. 태블릿·폰은 파일이 따로이고 같은 상태와 동작을 받는다. */
 @Composable
 fun InterviewRoomScreen(state: InterviewRoomUiState, actions: InterviewRoomActions = InterviewRoomActions()) {
+    if (state.immersive) { ImmersiveInterviewScreen(state, actions); return }
     when (AppTheme.formFactor) {
         AppFormFactor.Tablet -> InterviewRoomTabletScreen(state, actions)
         AppFormFactor.Phone -> InterviewRoomPhoneScreen(state, actions)
@@ -61,12 +65,12 @@ internal data class RoomControl(
 
 internal fun InterviewRoomUiState.control(): RoomControl = when (phase) {
     RoomPhase.ASKING -> RoomControl("질문을 듣고 있어요", "질문 재생 중에는 답변을 녹음하지 않아요.", primary = "질문 재생 중", primaryEnabled = false)
-    RoomPhase.READY -> RoomControl("답변할 준비가 되면 눌러주세요", "버튼을 누르면 녹음이 시작돼요.", primary = "눌러서 답변하기")
+    RoomPhase.READY -> RoomControl("준비되면 답변을 시작해주세요", "아직 답변은 녹음되지 않아요.", primary = "답변 시작")
     RoomPhase.LISTENING -> RoomControl(
         "답변 녹음 중  $answerElapsedText", "말을 마쳤다면 답변 완료를 눌러주세요.", recording = true,
         secondary = if (pausable) "일시정지" else null, primary = "답변 완료",
     )
-    RoomPhase.PROCESSING -> RoomControl("답변을 정리하고 있어요", notice ?: "다음 질문을 준비하는 중이에요.", primary = "잠시만요", primaryEnabled = false)
+    RoomPhase.PROCESSING -> RoomControl("녹음을 마치고 답변을 전송하고 있어요", "다음 질문을 준비하는 동안 잠시만 기다려주세요.", primary = "다음 질문 준비 중", primaryEnabled = false)
     RoomPhase.FINISHED -> RoomControl("면접이 끝났어요", "수고하셨어요. 리포트에서 결과를 확인해보세요.", primary = "리포트 보기")
 }
 
@@ -77,7 +81,7 @@ internal fun InterviewRoomUiState.speakerLabel(): String? = when (phase) {
 }
 
 internal val sampleRoomAsking = InterviewRoomUiState(
-    number = 2, total = 5, question = "앱 개발 과정에서 가장 어려웠던 문제는 무엇이고, 어떻게 해결했나요?",
+    number = 2, total = 5, question = "앱 개발 과정에서 가장 어려웠던 문제는\n무엇이고, 어떻게 해결했나요?",
     phase = RoomPhase.ASKING, category = "프로젝트 경험", hint = "내 이력서의 '면접 리허설' 프로젝트 기반 질문",
     jobRole = "안드로이드 개발", elapsedText = "05:00",
 )

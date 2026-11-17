@@ -77,27 +77,8 @@ fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSe
                     description = "답변에 따라 최대 2단계까지 이어져요.",
                 )
             }
-            AppCard(spacing = 14.dp) {
-                AppCardHeader("면접 환경 점검", trailing = {
-                    if (state.environment.cameraError == null && state.environment.cameraReady) AppBadge("준비 완료", tone = AppTone.Success)
-                })
-                AppSegmentedTabs(
-                    listOf(AppTabOption(InterviewMedia.VIDEO, "영상 면접", AppIcons.Camera), AppTabOption(InterviewMedia.VOICE, "음성 면접", AppIcons.Mic)),
-                    state.media, actions.onMediaChange,
-                )
-                if (state.media == InterviewMedia.VIDEO) {
-                    AppCameraPreview(guide = true, message = state.environment.cameraError ?: "얼굴과 어깨가 보이도록 맞춰주세요")
-                    EnvironmentStatus(state.environment.cameraReady, state.environment.cameraError)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppIcon(AppIcons.Mic, tint = AppTheme.colors.primary, size = 20.dp)
-                    Text("마이크 입력 확인", Modifier.weight(1f), style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                    if (state.environment.micDetected) Text("입력 감지됨", style = AppTheme.typography.caption, color = AppTheme.colors.success)
-                }
-                AppLevelMeter(state.environment.micLevel)
-                AppButton("녹음 테스트", actions.onTestRecording, variant = AppButtonVariant.Secondary, size = AppButtonSize.Small)
-                state.environment.notice?.let { AppInfoBanner(it, tone = AppTone.Primary) }
-            }
+            AppCard { InterviewerOptions(state, actions) }
+            SetupEnvironmentPanel(state, actions)
             val media = if (state.media == InterviewMedia.VIDEO) "영상 면접" else "음성 면접"
             Text("$media · 기본 질문 ${state.length.questions}개 · 약 ${state.length.minutes}분", style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
             AppButton("면접 시작하기", actions.onStart, enabled = state.canStart)

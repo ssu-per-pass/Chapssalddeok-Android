@@ -138,7 +138,7 @@ fun AppSidebar(
         }
         Spacer(Modifier.weight(1f))
         footer?.invoke(this)
-        if (onSettings != null) {
+        if (onSettings != null && footer == null) {
             AppSidebarItem(stringResource(R.string.nav_settings), AppIcons.Settings, selected = false, onClick = onSettings)
         }
     }
@@ -155,7 +155,7 @@ fun TabletNavigationShell(
     content: @Composable () -> Unit,
 ) {
     Row(modifier.fillMaxSize().background(AppTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
-        AppSidebar(selected, onSelect, onSettings = onSettings, footer = sidebarFooter)
+        AppSidebar(selected, onSelect, onSettings = onSettings ?: LocalSampleSettings.current, footer = sidebarFooter)
         Box(Modifier.weight(1f).fillMaxHeight()) { content() }
     }
 }

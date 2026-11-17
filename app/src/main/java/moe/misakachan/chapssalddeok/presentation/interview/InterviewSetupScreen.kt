@@ -38,10 +38,12 @@ data class InterviewSetupUiState(
     val media: InterviewMedia = InterviewMedia.VIDEO,
     val length: InterviewLength = InterviewLength.MEDIUM,
     val followUp: Boolean = true,
+    val showInterviewer: Boolean = false,
+    val interviewerFace: String = "기본 면접관",
     val environment: EnvironmentCheck = EnvironmentCheck(),
     val userName: String = "",
 ) {
-    val canStart: Boolean get() = selectedResumeId != null && jobRole.isNotBlank()
+    val canStart: Boolean get() = selectedResumeId != null && jobRole.isNotBlank() && environment.micDetected && (media == InterviewMedia.VOICE || environment.cameraReady && environment.cameraError == null)
     val selectedResume: ResumeItem? get() = resumes.firstOrNull { it.id == selectedResumeId }
 }
 
@@ -52,6 +54,9 @@ data class InterviewSetupActions(
     val onMediaChange: (InterviewMedia) -> Unit = {},
     val onLengthChange: (InterviewLength) -> Unit = {},
     val onFollowUpChange: (Boolean) -> Unit = {},
+    val onShowInterviewerChange: (Boolean) -> Unit = {},
+    val onInterviewerFaceChange: (String) -> Unit = {},
+    val onRetryEnvironment: () -> Unit = {},
     val onTestRecording: () -> Unit = {},
     val onStart: () -> Unit = {},
     val onHome: () -> Unit = {},

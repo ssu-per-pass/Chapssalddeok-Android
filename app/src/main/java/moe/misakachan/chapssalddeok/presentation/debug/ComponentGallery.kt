@@ -73,7 +73,7 @@ private enum class GalleryPage { Components, Shell }
  * 위쪽 탭으로 폰/태블릿 크기와 '컴포넌트 / 내비게이션 틀'을 바꿔 가며 확인한다. UI 작업이 끝나면 지워도 된다.
  */
 @Composable
-fun ComponentGalleryScreen(onBack: () -> Unit) {
+fun ComponentGalleryScreen(onBack: () -> Unit, onDesignStates: () -> Unit = {}) {
     var chosen by remember { mutableStateOf<AppFormFactor?>(null) }
     val formFactor = chosen ?: currentFormFactor()
     var page by remember { mutableStateOf(GalleryPage.Components) }
@@ -88,6 +88,7 @@ fun ComponentGalleryScreen(onBack: () -> Unit) {
                     formFactor, { chosen = it },
                 )
                 AppButton("내비게이션 틀 보기(전체 화면)", { page = GalleryPage.Shell }, variant = AppButtonVariant.Soft)
+                AppButton("Figma 화면 상태 재현", onDesignStates)
                 GalleryContent()
             }
         }

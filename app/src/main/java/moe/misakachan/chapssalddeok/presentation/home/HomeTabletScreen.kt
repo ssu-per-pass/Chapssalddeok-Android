@@ -82,7 +82,7 @@ private fun HeroCard(onStart: () -> Unit, modifier: Modifier) {
                     Text("약 10분 · 질문 5개", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
                 }
             }
-            AppMascot(MascotFace.Smile, width = 180.dp)
+            moe.misakachan.chapssalddeok.ui.component.InterviewHeroIllustration(200.dp)
         }
     }
 }

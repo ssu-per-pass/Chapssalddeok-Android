@@ -91,7 +91,7 @@ fun AppQuestionStage(
             }
         }
         if (category != null) Text(category, style = AppTheme.typography.label, color = colors.primary)
-        Text(question, style = AppTheme.typography.question, color = colors.textPrimary, textAlign = TextAlign.Center)
+        Text(question, modifier = Modifier.widthIn(max = 704.dp), style = AppTheme.typography.question, color = colors.textPrimary, textAlign = TextAlign.Center)
         if (hint != null) Text(hint, style = AppTheme.typography.bodySmall, color = colors.textSecondary, textAlign = TextAlign.Center)
         if (indicator != null) {
             Spacer(Modifier.size(4.dp))

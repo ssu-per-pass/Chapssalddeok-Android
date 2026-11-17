@@ -57,7 +57,7 @@ fun HomePhoneScreen(state: HomeUiState, actions: HomeActions) {
                         Text("이력서 기반 AI 모의면접", style = AppTheme.typography.caption, color = AppTheme.colors.primary)
                         Text("실전처럼 연습하고,\n나다운 답변을 찾아보세요.", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
                     }
-                    AppMascot(MascotFace.Smile, width = 84.dp)
+                    moe.misakachan.chapssalddeok.ui.component.InterviewHeroIllustration(100.dp)
                 }
                 AppButton("모의면접 시작하기", actions.onStartInterview)
                 Text("약 10분 · 질문 5개", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)

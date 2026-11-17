@@ -21,9 +21,9 @@ import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 
 /** `GET /interviews` 한 줄. 리포트가 없으면 [overallScore]와 [pass]가 null이다. */
-data class HistoryEntry(val sessionId: String, val date: String, val jobRole: String, val overallScore: Int?, val pass: Boolean?)
+data class HistoryEntry(val sessionId: String, val date: String, val jobRole: String, val overallScore: Int?, val pass: Boolean?, val media: String = "영상 면접", val time: String = "오후 7:20", val duration: String = "10분 24초")
 
-data class HistoryUiState(val entries: List<HistoryEntry> = emptyList(), val userName: String = "")
+data class HistoryUiState(val entries: List<HistoryEntry> = emptyList(), val userName: String = "", val filtersExpanded: Boolean = false)
 
 data class HistoryActions(
     val onOpen: (HistoryEntry) -> Unit = {},

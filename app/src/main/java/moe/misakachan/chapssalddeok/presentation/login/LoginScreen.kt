@@ -14,6 +14,7 @@ import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 /** 로그인 화면의 동작. 개발용 화면 이동([onConnectionCheck], [onComponentGallery])은 개발 중에만 보인다. */
 data class LoginActions(
     val onLogin: () -> Unit = {},
+    val onSignup: (String) -> Unit = {},
     val onConnectionCheck: () -> Unit = {},
     val onComponentGallery: () -> Unit = {},
 )
@@ -21,10 +22,7 @@ data class LoginActions(
 /** 화면 종류에 맞는 로그인(온보딩) 화면을 고른다. 실제 Google 로그인(Firebase)은 [LoginActions.onLogin] 안에 붙인다. */
 @Composable
 fun LoginScreen(actions: LoginActions) {
-    when (AppTheme.formFactor) {
-        AppFormFactor.Tablet -> LoginTabletScreen(actions)
-        AppFormFactor.Phone -> LoginPhoneScreen(actions)
-    }
+    AuthFlowScreen(actions)
 }
 
 /** 이 앱이 하는 일을 세 단계로 소개하는 글(두 화면이 같은 문구를 쓴다). */
