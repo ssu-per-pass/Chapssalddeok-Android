@@ -1,13 +1,13 @@
 package moe.misakachan.chapssalddeok.presentation.interview
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.AppSecondaryButton
 import moe.misakachan.chapssalddeok.ui.component.BodyText
 import moe.misakachan.chapssalddeok.ui.component.SectionTitle
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 enum class RoomPhase { ASKING, LISTENING, PROCESSING, FINISHED }
@@ -48,7 +48,7 @@ fun InterviewRoomScreen(
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun InterviewRoomPreview() {
     ChapssalddeokTheme {

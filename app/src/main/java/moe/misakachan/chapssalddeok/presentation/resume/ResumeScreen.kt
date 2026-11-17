@@ -1,13 +1,13 @@
 package moe.misakachan.chapssalddeok.presentation.resume
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.AppSecondaryButton
 import moe.misakachan.chapssalddeok.ui.component.BodyText
 import moe.misakachan.chapssalddeok.ui.component.EmptyState
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 data class ResumeItem(val id: String, val fileName: String, val createdAt: String)
@@ -37,7 +37,7 @@ fun ResumeScreen(
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun ResumeScreenPreview() {
     ChapssalddeokTheme {

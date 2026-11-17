@@ -3,12 +3,12 @@ package moe.misakachan.chapssalddeok.presentation.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.AppSecondaryButton
 import moe.misakachan.chapssalddeok.ui.component.ChapssalddeokText
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -37,7 +37,7 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions = HomeActions()) {
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun HomeScreenPreview() {
     ChapssalddeokTheme { HomeScreen(HomeUiState("찹쌀떡에 오신 것을 환영합니다")) }

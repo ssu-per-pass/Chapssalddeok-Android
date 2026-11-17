@@ -6,13 +6,13 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.presentation.resume.ResumeItem
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.EmptyState
 import moe.misakachan.chapssalddeok.ui.component.SectionTitle
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 data class InterviewSetupUiState(
@@ -53,7 +53,7 @@ fun InterviewSetupScreen(
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun InterviewSetupPreview() {
     ChapssalddeokTheme {

@@ -1,13 +1,13 @@
 package moe.misakachan.chapssalddeok.presentation.report
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.BodyText
 import moe.misakachan.chapssalddeok.ui.component.MetricRow
 import moe.misakachan.chapssalddeok.ui.component.SectionTitle
 import moe.misakachan.chapssalddeok.ui.component.VerdictBadge
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 /** 서버 리포트 응답(docs/api.md)을 화면용으로 옮긴 모양. 값이 없는 지표는 목록에서 빠진다. */
@@ -45,7 +45,7 @@ fun ReportScreen(state: ReportUiState, onBack: () -> Unit) {
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun ReportScreenPreview() {
     ChapssalddeokTheme {

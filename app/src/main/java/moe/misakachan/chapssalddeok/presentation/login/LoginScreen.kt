@@ -1,11 +1,11 @@
 package moe.misakachan.chapssalddeok.presentation.login
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.AppSecondaryButton
 import moe.misakachan.chapssalddeok.ui.component.BodyText
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 /** 와이어프레임. 실제 Google 로그인(Firebase)은 연동 단계에서 [onLogin] 안에 붙인다. */
@@ -19,7 +19,7 @@ fun LoginScreen(onLogin: () -> Unit, onConnectionCheck: () -> Unit = {}, onCompo
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun LoginScreenPreview() {
     ChapssalddeokTheme { LoginScreen(onLogin = {}) }

@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -31,6 +30,7 @@ import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.AppSecondaryButton
 import moe.misakachan.chapssalddeok.ui.component.BodyText
 import moe.misakachan.chapssalddeok.ui.component.SectionTitle
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -232,7 +232,7 @@ fun ConnectionCheckScreen(
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun ConnectionCheckPreview() {
     ChapssalddeokTheme {

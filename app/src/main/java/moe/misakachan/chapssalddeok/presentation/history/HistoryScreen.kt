@@ -1,12 +1,12 @@
 package moe.misakachan.chapssalddeok.presentation.history
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.BodyText
 import moe.misakachan.chapssalddeok.ui.component.EmptyState
 import moe.misakachan.chapssalddeok.ui.component.SectionTitle
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 /** `GET /interviews` 한 줄. 리포트가 없으면 [overallScore]와 [pass]가 null이다. */
@@ -33,7 +33,7 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onOpen: (Hist
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun HistoryScreenPreview() {
     ChapssalddeokTheme {

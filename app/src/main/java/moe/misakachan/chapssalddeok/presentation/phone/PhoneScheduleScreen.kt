@@ -1,13 +1,13 @@
 package moe.misakachan.chapssalddeok.presentation.phone
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppScaffold
 import moe.misakachan.chapssalddeok.ui.component.AppSecondaryButton
 import moe.misakachan.chapssalddeok.ui.component.BodyText
 import moe.misakachan.chapssalddeok.ui.component.EmptyState
+import moe.misakachan.chapssalddeok.ui.preview.TabletPhonePreview
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
 /** `POST /phone-schedules`로 저장하는 예약. 알람은 앱(AlarmManager)이 직접 울린다. */
@@ -34,7 +34,7 @@ fun PhoneScheduleScreen(
     }
 }
 
-@Preview(showBackground = true)
+@TabletPhonePreview
 @Composable
 private fun PhoneSchedulePreview() {
     ChapssalddeokTheme {
