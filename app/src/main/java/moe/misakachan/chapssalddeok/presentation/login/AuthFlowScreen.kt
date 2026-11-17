@@ -80,11 +80,6 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
                     { stage = if (stage == AuthStage.Signup) AuthStage.Login else AuthStage.Signup }, variant = AppButtonVariant.Text)
                 AppButton("샘플로 시작하기", actions.onLogin, variant = AppButtonVariant.Text)
             }
-            Text("인증 없는 샘플 체험 · 비밀번호는 6자 이상 입력해주세요.", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppButton("컴포넌트 갤러리", actions.onComponentGallery, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
-                AppButton("서버 연결 확인", actions.onConnectionCheck, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
-            }
         }
     }
     Column(Modifier.fillMaxSize().background(AppTheme.colors.background).safeDrawingPadding()
