@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
@@ -91,7 +92,12 @@ fun AppQuestionStage(
             }
         }
         if (category != null) Text(category, style = AppTheme.typography.label, color = colors.primary)
-        Text(question, modifier = Modifier.widthIn(max = 704.dp), style = AppTheme.typography.question, color = colors.textPrimary, textAlign = TextAlign.Center)
+        val questionStyle = if (AppTheme.formFactor == AppFormFactor.Phone) {
+            AppTheme.typography.question.copy(lineBreak = LineBreak.Heading)
+        } else {
+            AppTheme.typography.question
+        }
+        Text(question, modifier = Modifier.widthIn(max = 704.dp), style = questionStyle, color = colors.textPrimary, textAlign = TextAlign.Center)
         if (hint != null) Text(hint, style = AppTheme.typography.bodySmall, color = colors.textSecondary, textAlign = TextAlign.Center)
         if (indicator != null) {
             Spacer(Modifier.size(4.dp))

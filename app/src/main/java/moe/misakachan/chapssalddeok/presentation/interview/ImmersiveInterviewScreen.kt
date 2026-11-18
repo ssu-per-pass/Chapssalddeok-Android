@@ -20,6 +20,10 @@ import moe.misakachan.chapssalddeok.ui.theme.*
 @Composable
 fun ImmersiveInterviewScreen(state: InterviewRoomUiState, actions: InterviewRoomActions) {
     val tablet = AppTheme.formFactor == AppFormFactor.Tablet
+    if (!tablet) {
+        InterviewRoomPhoneScreen(state, actions)
+        return
+    }
     val practice = state.modeLabel != "실전 모드"
     BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.colors.primaryTint).safeDrawingPadding()) {
         Column(Modifier.align(Alignment.TopStart).padding(if(tablet) 48.dp else 20.dp),

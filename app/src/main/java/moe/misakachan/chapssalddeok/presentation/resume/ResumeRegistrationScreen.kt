@@ -28,6 +28,66 @@ fun ResumeRegistrationScreen(
     var role by rememberSaveable { mutableStateOf(if (initialStep > 0) "안드로이드 개발" else "") }
     var career by rememberSaveable { mutableStateOf("신입·인턴") }
     var summary by rememberSaveable { mutableStateOf("면접 리허설\nAndroid 앱 개발 · 2026.10 – 진행 중\n• Kotlin과 Jetpack Compose로 주요 화면 구현\n• Room 기반 면접 기록 저장 및 조회 기능 개발\n• API 연동 규격 정리 및 기능 테스트 진행") }
+    if (AppTheme.formFactor == AppFormFactor.Phone) {
+        var preview by rememberSaveable { mutableStateOf(false) }
+        val goBack = { if (step == 2) step = 1 else onBack() }
+        BackHandler(step == 2, goBack)
+        if (preview) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { preview = false },
+            title = { Text("샘플 PDF 미리보기") },
+            text = { AppIllustration(R.drawable.figma_pdf_preview, Modifier.fillMaxWidth().height(320.dp)) },
+            confirmButton = { AppButton("닫기", { preview = false }) },
+        )
+        PhoneTaskScreen(
+            title = when (step) { 2 -> "추출 내용 확인"; 3 -> "등록 완료"; else -> "이력서 등록" },
+            onBack = goBack,
+            step = if (step < 2) 0 else step,
+            footer = {
+                AppButton(
+                    when (step) { 3 -> "면접 준비하기"; 2 -> "이력서 등록하기"; else -> "내용 확인하기" },
+                    {
+                        when (step) {
+                            3 -> onStart()
+                            2 -> { onRegister(name.trim(), role.trim(), summary); step = 3 }
+                            else -> step = 2
+                        }
+                    },
+                    enabled = step == 3 || step > 0 && name.isNotBlank() && role.isNotBlank(),
+                )
+            },
+        ) {
+            if (step == 3) {
+                AppInfoBanner("이 이력서를 선택해 모의면접을 준비할 수 있어요.", title = "이력서를 등록했어요", tone = AppTone.Success)
+                Text(name, style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
+                Text("$role · $career", style = AppTheme.typography.body, color = AppTheme.colors.textSecondary)
+            } else {
+                Text(if (step == 2) "2/3 · 내용을 확인하고 필요하면 수정하세요." else "1/3 · 샘플 PDF 선택",
+                    style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
+                if (step < 2) {
+                    if (step == 1) Text("김건우_안드로이드_이력서.pdf · 2페이지", style = AppTheme.typography.body)
+                    AppButton(if (step == 0) "샘플 PDF 선택" else "파일 변경", {
+                        step = if (step == 0) 1 else 0
+                        if (name.isBlank()) name = "안드로이드 개발 지원용"
+                        if (role.isBlank()) role = "안드로이드 개발"
+                    }, variant = AppButtonVariant.Secondary)
+                }
+                if (step > 0) {
+                    AppTextField(name, { name = it }, label = "이력서 이름")
+                    AppTextField(role, { role = it }, label = "지원 직무")
+                    if (step == 2) {
+                        AppTextField(summary, { summary = it }, label = "프로젝트 경험", singleLine = false, minLines = 4)
+                        AppButton("원본 PDF 확대 보기", { preview = true }, variant = AppButtonVariant.Secondary)
+                    } else {
+                        Text("지원 경력", style = AppTheme.typography.label)
+                        AppSegmentedTabs(listOf(AppTabOption("신입·인턴", "신입·인턴"), AppTabOption("경력", "경력")), career, { career = it })
+                    }
+                } else {
+                    Text("시연용 PDF로 등록 흐름을 체험할 수 있어요.", style = AppTheme.typography.bodySmall)
+                }
+            }
+        }
+        return
+    }
     BackHandler(step == 2) { step = 1 }
     AppNavigationShell(AppNavDestination.Resume, onNavigate, sidebarFooter = { StandardSidebarFooter(userName) }) {
         AppPage(scrollKey = if (step < 2) 0 else step) {

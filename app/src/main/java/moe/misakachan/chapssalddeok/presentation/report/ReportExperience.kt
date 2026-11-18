@@ -26,6 +26,10 @@ fun ReportExperience(state: ReportUiState, actions: ReportActions) {
     var playSeconds by rememberSaveable { mutableIntStateOf(36) }
     val tablet = AppTheme.formFactor == AppFormFactor.Tablet
     val question = state.questions.getOrNull(selected)
+    if (!tablet && state.phase != ReportPhase.Loading) {
+        PhoneReport(state, actions)
+        return
+    }
     BackHandler(detail) { detail = false; playing = false }
     LaunchedEffect(playing) {
         while(playing) {
@@ -165,6 +169,94 @@ fun ReportExperience(state: ReportUiState, actions: ReportActions) {
                 } }
             }
         }
+    }
+}
+
+@Composable
+private fun PhoneReport(state: ReportUiState, actions: ReportActions) {
+    var selected by rememberSaveable { mutableIntStateOf(if (state.phase == ReportPhase.Detail && state.questions.size > 1) 1 else -1) }
+    var showMetrics by rememberSaveable { mutableStateOf(false) }
+    val summaryScroll = androidx.compose.foundation.rememberScrollState()
+    val question = state.questions.getOrNull(selected)
+    BackHandler(question != null) { selected = -1 }
+    AppNavigationShell(AppNavDestination.History, actions.onNavigate) {
+        if (question == null) {
+            AppPage(pageScrollState = summaryScroll) {
+                AppPageHeader("면접 결과", subtitle = state.meta)
+                AppCard(style = AppCardStyle.Highlight) {
+                    AppCardHeader("핵심 피드백")
+                    Text(if (state.feedbackVisible) state.summary else "면접을 마쳤어요.", style = AppTheme.typography.bodyStrong)
+                    if (state.feedbackVisible) state.nextGoal?.let { Text(it, style = AppTheme.typography.bodySmall) }
+                }
+                val recommended = state.questions.firstOrNull { it.improvement != null } ?: state.questions.firstOrNull()
+                recommended?.let { AppButton("추천 질문 다시 연습", { actions.onRetryQuestion(it) }) }
+                if (state.questions.isNotEmpty()) {
+                    AppCardHeader("질문별 피드백")
+                    state.questions.forEachIndexed { index, item ->
+                        AppCard(onClick = { selected = index }, padding = 12.dp) {
+                            Text("Q${item.number} · ${item.title}", style = AppTheme.typography.bodyStrong)
+                            if (state.feedbackVisible) Text(item.badge, style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
+                        }
+                    }
+                }
+                if (state.speechMetrics.isNotEmpty()) {
+                    AppCardHeader("주요 지표")
+                    state.speechMetrics.take(2).forEach { (label, value) -> MetricLine(label, value) }
+                    if (state.speechMetrics.size > 2) {
+                        AppButton(if (showMetrics) "상세 지표 접기" else "상세 지표 보기", { showMetrics = !showMetrics }, variant = AppButtonVariant.Secondary)
+                        if (showMetrics) state.speechMetrics.drop(2).forEach { (label, value) -> MetricLine(label, value) }
+                    }
+                }
+            }
+        } else {
+            var expanded by rememberSaveable(selected) { mutableStateOf(false) }
+            var playing by rememberSaveable(selected) { mutableStateOf(false) }
+            var seconds by rememberSaveable(selected) { mutableIntStateOf(36) }
+            LaunchedEffect(playing) {
+                while (playing && seconds < 84) {
+                    delay(1000)
+                    seconds++
+                }
+                if (seconds == 84) playing = false
+            }
+            AppPage {
+                AppButton("종합 요약으로", { selected = -1 }, variant = AppButtonVariant.Text, fullWidth = false)
+                AppPageHeader("질문 ${question.number}", subtitle = state.meta)
+                Text(question.prompt, style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
+                if (state.feedbackVisible) {
+                    val improvement = question.improvement ?: state.improvements.firstOrNull()
+                    improvement?.let { AppInfoBanner(it, title = "핵심 개선점", tone = AppTone.Warning) }
+                    question.strength?.let { Text("잘한 점 · $it", style = AppTheme.typography.bodySmall) }
+                }
+                AppButton("이 질문 다시 연습", { playing = false; actions.onRetryQuestion(question) })
+                Text("내 답변", style = AppTheme.typography.title)
+                Text("%02d:%02d / 01:24 · 샘플 타임라인".format(seconds / 60, seconds % 60), style = AppTheme.typography.bodySmall)
+                androidx.compose.material3.LinearProgressIndicator(progress = { seconds / 84f }, modifier = Modifier.fillMaxWidth())
+                AppButton(if (playing) "일시정지" else "샘플 답변 재생", {
+                    if (seconds == 84) seconds = 0
+                    playing = !playing
+                }, variant = AppButtonVariant.Secondary)
+                AppButton(if (expanded) "답변 전문 접기" else "답변 전문 펼치기", { expanded = !expanded }, variant = AppButtonVariant.Text)
+                if (expanded) {
+                    if (question.prompt.startsWith("앱 개발 과정에서 가장 어려웠던 문제")) {
+                        Text("00:00 · 앱 개발 중 화면 상태가 유지되지 않는 문제가 있었습니다.", style = AppTheme.typography.bodySmall)
+                    }
+                    AppQuoteBox(question.answerQuote.orEmpty(), label = "00:36–00:52 · 샘플 답변")
+                    AppButton("근거 구간으로 이동", { seconds = 36 }, variant = AppButtonVariant.Text)
+                    if (question.prompt.startsWith("앱 개발 과정에서 가장 어려웠던 문제")) {
+                        Text("00:53 · 이후 오류가 줄어들었고, 협업의 중요성을 배웠습니다.", style = AppTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(1f), style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
+        Text(value, style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
     }
 }
 

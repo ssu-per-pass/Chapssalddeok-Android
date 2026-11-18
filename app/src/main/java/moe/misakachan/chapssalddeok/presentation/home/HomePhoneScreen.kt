@@ -47,15 +47,12 @@ fun HomePhoneScreen(state: HomeUiState, actions: HomeActions) {
     PhoneNavigationShell(selected = AppNavDestination.Home, onSelect = actions.onNavigate) {
         AppPage {
             AppPageHeader(
-                title = if (state.userName.isBlank()) "오늘도 한 걸음 더 나아가볼까요?" else "${state.userName}님, 오늘도 한 걸음 더 나아가볼까요?",
-                eyebrow = "MY INTERVIEW STUDIO",
-                subtitle = state.welcomeMessage,
+                title = if (state.userName.isBlank()) "찹쌀떡" else "${state.userName}님, 안녕하세요",
             )
             AppCard(style = AppCardStyle.Highlight, spacing = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("이력서 기반 AI 모의면접", style = AppTheme.typography.caption, color = AppTheme.colors.primary)
-                        Text("실전처럼 연습하고,\n나다운 답변을 찾아보세요.", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
+                        Text("이력서로 면접 연습", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
                     }
                     moe.misakachan.chapssalddeok.ui.component.InterviewHeroIllustration(100.dp)
                 }
@@ -95,18 +92,22 @@ private fun ResumeSection(resume: HomeResume?, onManage: () -> Unit) {
 @Composable
 private fun PracticeSection(practice: HomePractice?, onOpenReport: () -> Unit) {
     AppCard(spacing = 12.dp) {
-        AppCardHeader("지난 연습, 이렇게 달라졌어요", trailing = {
+        AppCardHeader("지난 연습", trailing = {
             AppButton("리포트", onOpenReport, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
         })
         if (practice == null) {
             EmptyState("첫 연습을 마치면 변화를 보여드려요.", face = MascotFace.SmallSmile)
         } else {
             Text(practice.subtitle, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-            // 폰은 지표를 세로로 쌓는다(한 칸이 너무 좁아서)
-            practice.metrics.forEach { m ->
-                AppMetricCard(m.label, m.value, Modifier.fillMaxWidth(), unit = m.unit, delta = m.delta, caption = m.caption)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                practice.metrics.take(2).forEach { metric ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(metric.label, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                        Text(listOfNotNull(metric.value, metric.unit).joinToString(" "), style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
+                    }
+                }
             }
-            if (practice.tip != null) AppInfoBanner(practice.tipDetail.orEmpty(), title = practice.tip, icon = AppIcons.Mic)
+            practice.tip?.let { Text(it, style = AppTheme.typography.bodySmall, color = AppTheme.colors.textPrimary) }
         }
     }
 }

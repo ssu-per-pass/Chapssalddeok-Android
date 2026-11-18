@@ -132,7 +132,13 @@ fun AppNavHost(initialFrame: String? = null) {
         }
         composable("report/loading/{interviewId}") { entry ->
             val id = entry.arguments?.getString("interviewId").orEmpty()
-            session.result(id)?.let { result ->
+            val result = session.result(id)
+            if (result == null) {
+                moe.misakachan.chapssalddeok.ui.component.AppScaffold("리포트를 열 수 없어요", onBack = { nav.popBackStack() }) {
+                    Text("현재 샘플 세션에 이 면접 결과가 없어요.")
+                    AppButton("면접 기록으로", { navigate(AppNavDestination.History) })
+                }
+            } else {
                 ReportScreen(result.report.copy(phase = ReportPhase.Loading, loadingSkeleton = true), ReportActions(onNavigate = navigate))
                 LaunchedEffect(id) {
                     delay(1800)
@@ -188,6 +194,7 @@ fun AppNavHost(initialFrame: String? = null) {
                     onTestRecording = { setup = setup.copy(environment = setup.environment.copy(notice = "샘플 녹음 테스트 완료 · 입력 정상")) },
                     onStart = { session.start(); nav.navigate(Routes.ROOM) },
                     onHome = { navigate(AppNavDestination.Home) },
+                    onBack = { if (!nav.popBackStack()) navigate(AppNavDestination.Home) },
                     onNavigate = navigate,
                 ),
             )
@@ -198,8 +205,10 @@ fun AppNavHost(initialFrame: String? = null) {
             BackHandler(room.phase != RoomPhase.FINISHED) { confirmExit = true }
             if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false },
                 title = { Text("면접을 종료할까요?") }, text = { Text("지금까지의 샘플 답변으로 리포트를 만들어요.") },
-                dismissButton = { AppButton("계속하기", { confirmExit = false }) },
-                confirmButton = { AppButton("종료", { confirmExit = false; session.finish() }) })
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmExit = false; session.finish(endedEarly = true) }) {
+                    Text("면접 종료", color = moe.misakachan.chapssalddeok.ui.theme.AppTheme.colors.error)
+                } },
+                confirmButton = { AppButton("계속하기", { confirmExit = false }, fullWidth = false) })
             LaunchedEffect(room.phase, room.number) {
                 when (room.phase) {
                     RoomPhase.ASKING -> { delay(1800); room = room.copy(phase = RoomPhase.READY) }
@@ -218,7 +227,7 @@ fun AppNavHost(initialFrame: String? = null) {
                     onFinish = { confirmExit = true },
                     onViewReport = {
                         session.finishedInterviewId?.let { id ->
-                            nav.navigate("report/loading/$id") { popUpTo(Routes.HOME) }
+                            nav.navigate("report/loading/$id") { popUpTo(Routes.ROOM) { inclusive = true } }
                         }
                     },
                 ),

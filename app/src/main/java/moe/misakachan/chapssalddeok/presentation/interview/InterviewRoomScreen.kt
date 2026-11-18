@@ -31,6 +31,7 @@ data class InterviewRoomUiState(
     val cameraOn: Boolean = true,
     val immersive: Boolean = false,
     val interviewerFace: String = "기본 면접관",
+    val endedEarly: Boolean = false,
 )
 
 data class InterviewRoomActions(

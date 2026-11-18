@@ -1,88 +1,58 @@
 package moe.misakachan.chapssalddeok.presentation.interview
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
-import moe.misakachan.chapssalddeok.ui.component.AppBadge
-import moe.misakachan.chapssalddeok.ui.component.AppButton
-import moe.misakachan.chapssalddeok.ui.component.AppButtonSize
-import moe.misakachan.chapssalddeok.ui.component.AppButtonVariant
-import moe.misakachan.chapssalddeok.ui.component.AppCameraPreview
-import moe.misakachan.chapssalddeok.ui.component.AppCard
-import moe.misakachan.chapssalddeok.ui.component.AppCardHeader
-import moe.misakachan.chapssalddeok.ui.component.AppDropdown
-import moe.misakachan.chapssalddeok.ui.component.AppFieldStyle
-import moe.misakachan.chapssalddeok.ui.component.AppIcon
-import moe.misakachan.chapssalddeok.ui.component.AppIcons
-import moe.misakachan.chapssalddeok.ui.component.AppInfoBanner
-import moe.misakachan.chapssalddeok.ui.component.AppLevelMeter
-import moe.misakachan.chapssalddeok.ui.component.AppOptionCardGroup
-import moe.misakachan.chapssalddeok.ui.component.AppOptionCardOption
-import moe.misakachan.chapssalddeok.ui.component.AppPage
-import moe.misakachan.chapssalddeok.ui.component.AppPageHeader
-import moe.misakachan.chapssalddeok.ui.component.AppSegmentedTabs
-import moe.misakachan.chapssalddeok.ui.component.AppSwitchRow
-import moe.misakachan.chapssalddeok.ui.component.AppTabOption
-import moe.misakachan.chapssalddeok.ui.component.AppTextField
-import moe.misakachan.chapssalddeok.ui.component.AppTone
+import moe.misakachan.chapssalddeok.ui.component.*
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
-import moe.misakachan.chapssalddeok.ui.component.layout.PhoneNavigationShell
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
-import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
-import moe.misakachan.chapssalddeok.ui.theme.AppTheme
-import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
+import moe.misakachan.chapssalddeok.ui.theme.*
 
-private val modeOptions = listOf(
-    AppOptionCardOption(InterviewModeOption.REAL, "실전 모드", "음성 질문만 · 시간 표시 없음"),
-    AppOptionCardOption(InterviewModeOption.PRACTICE, "연습 모드", "음성 + 글씨 질문 · 일시정지 가능"),
-)
 
-private val lengthOptions = InterviewLength.entries.map {
-    AppOptionCardOption(it, "${it.minutes}분", "${it.questions}문항")
-}
-
-/**
- * 폰 면접 설정: 모드, 조건, 환경 점검을 세로로 쌓고 시작 버튼은 맨 아래에 둔다.
- * 폰용 시안이 아직 없어서 태블릿 시안을 1열로 재배치한 임시 구성이다.
- */
 @Composable
 fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSetupActions) {
-    PhoneNavigationShell(selected = AppNavDestination.Interview, onSelect = actions.onNavigate) {
-        AppPage {
-            AppPageHeader(
-                title = "나에게 맞는 면접을\n준비해볼까요?",
-                eyebrow = "INTERVIEW SETUP",
-                subtitle = "조건을 고르고 카메라와 마이크를 확인해요.",
+    var environment by rememberSaveable { mutableStateOf(state.environment.cameraError != null || !state.environment.micDetected) }
+    var options by rememberSaveable { mutableStateOf(false) }
+    val hasConditions = state.selectedResume != null && state.jobRole.isNotBlank()
+    BackHandler(environment) { environment = false }
+    PhoneTaskScreen(
+        title = if (environment) "환경 점검" else "면접 조건",
+        onBack = { if (environment) environment = false else actions.onBack() },
+        step = if (environment) 2 else 1,
+        footer = {
+            AppButton(
+                if (environment) "면접 시작하기" else "환경 점검으로",
+                { if (environment) actions.onStart() else environment = true },
+                enabled = hasConditions && (!environment || state.canStart),
             )
-            Text("진행 모드", style = AppTheme.typography.label, color = AppTheme.colors.textPrimary)
-            AppOptionCardGroup(modeOptions, state.mode, actions.onModeChange, columns = 1)
-            AppCard(spacing = 16.dp) {
-                AppCardHeader("면접 조건", trailing = { AppBadge("이력서 맞춤 질문") })
-                AppDropdown(
-                    options = state.resumes.map { it.toDropdownOption() },
-                    selected = state.selectedResumeId,
-                    onSelected = { id -> state.resumes.firstOrNull { it.id == id }?.let(actions.onSelectResume) },
-                    label = "사용할 이력서",
-                )
-                AppTextField(state.jobRole, actions.onJobRoleChange, label = "지원 직무", placeholder = "예: 안드로이드 개발", style = AppFieldStyle.Filled)
-                Text("진행 시간", style = AppTheme.typography.label, color = AppTheme.colors.textPrimary)
-                AppOptionCardGroup(lengthOptions, state.length, actions.onLengthChange, columns = 3, compact = true)
-                AppSwitchRow(
-                    "꼬리질문으로 더 깊게 연습하기", state.followUp, actions.onFollowUpChange,
-                    description = "답변에 따라 최대 2단계까지 이어져요.",
-                )
-            }
-            AppCard { InterviewerOptions(state, actions) }
+        },
+    ) {
+        Text(if (environment) "2/2 · ${state.length.minutes}분 · 기본 ${state.length.questions}문항" else "1/2 · 면접 조건",
+            style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textSecondary)
+        if (environment) {
+            Text(state.jobRole, style = AppTheme.typography.body, color = AppTheme.colors.textPrimary)
             SetupEnvironmentPanel(state, actions)
-            val media = if (state.media == InterviewMedia.VIDEO) "영상 면접" else "음성 면접"
-            Text("$media · 기본 질문 ${state.length.questions}개 · 약 ${state.length.minutes}분", style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-            AppButton("면접 시작하기", actions.onStart, enabled = state.canStart)
-            AppButton("홈으로", actions.onHome, Modifier.fillMaxWidth(), variant = AppButtonVariant.Secondary)
+        } else {
+            if (state.resumes.isEmpty()) {
+                AppInfoBanner("면접에 사용할 이력서를 먼저 등록해 주세요.")
+                AppButton("내 이력서로", { actions.onNavigate(AppNavDestination.Resume) }, variant = AppButtonVariant.Secondary)
+            } else {
+                AppDropdown(state.resumes.map { it.toDropdownOption() }, state.selectedResumeId,
+                    { id -> state.resumes.firstOrNull { it.id == id }?.let(actions.onSelectResume) }, label = "사용할 이력서")
+            }
+            AppTextField(state.jobRole, actions.onJobRoleChange, label = "지원 직무")
+            Text("진행 모드", style = AppTheme.typography.label)
+            AppSegmentedTabs(listOf(AppTabOption(InterviewModeOption.PRACTICE, "연습 모드"), AppTabOption(InterviewModeOption.REAL, "실전 모드")), state.mode, actions.onModeChange)
+            Text(if (state.mode == InterviewModeOption.PRACTICE) "질문 글자와 진행 시간을 표시해요." else "음성 중심으로 진행하며 시간을 숨겨요.", style = AppTheme.typography.bodySmall)
+            Text("진행 시간", style = AppTheme.typography.label)
+            AppOptionCardGroup(InterviewLength.entries.map { AppOptionCardOption(it, "${it.minutes}분", "${it.questions}문항") },
+                state.length, actions.onLengthChange, columns = 3, compact = true)
+            AppSwitchRow("꼬리질문", state.followUp, actions.onFollowUpChange, description = "기본 질문에 이어 추가 질문을 받아요.")
+            AppButton(if (options) "추가 설정 접기" else "면접관 얼굴 설정", { options = !options }, variant = AppButtonVariant.Secondary)
+            if (options) InterviewerOptions(state, actions)
         }
     }
 }

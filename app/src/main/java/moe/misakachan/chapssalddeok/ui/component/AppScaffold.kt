@@ -38,10 +38,11 @@ fun AppPage(
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
     scrollKey: Any? = null,
+    pageScrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dimens = AppTheme.dimens
-    val scrollState = rememberScrollState()
+    val scrollState = pageScrollState
     val previousScrollKey = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(scrollKey) }
     androidx.compose.runtime.LaunchedEffect(scrollKey) {
         if (previousScrollKey.value != scrollKey) {

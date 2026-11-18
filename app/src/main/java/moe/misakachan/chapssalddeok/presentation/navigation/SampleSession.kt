@@ -20,7 +20,7 @@ data class SampleInterviewResult(
     val media: String = "영상 면접",
     val duration: String = "10분 24초",
 ) {
-    fun toHistoryEntry() = HistoryEntry(id, completedAt.toLocalDate().toString(), jobRole, report.overallScore, report.pass, media, completedAt.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("a h:mm", java.util.Locale.KOREAN)), duration)
+    fun toHistoryEntry() = HistoryEntry(id, completedAt.toLocalDate().toString(), jobRole, report.overallScore, report.pass, media, completedAt.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("a h:mm", java.util.Locale.KOREAN)), duration, report.questions.size)
 }
 
 /** Offline demo state retained during rotation, but not across process death. */
@@ -95,7 +95,7 @@ class SampleSession : ViewModel() {
     }
 
     /** Both the last answer and early finish save exactly once, before opening a report. */
-    fun finish(completedAt: LocalDateTime = LocalDateTime.now()) {
+    fun finish(completedAt: LocalDateTime = LocalDateTime.now(), endedEarly: Boolean = false) {
         val id = activeInterviewId ?: return
         val report = sampleReportState.copy(
             meta = "${completedAt.toLocalDate()} · ${room.jobRole} · ${room.total}문항 · 샘플 면접",
@@ -109,7 +109,7 @@ class SampleSession : ViewModel() {
         results = listOf(SampleInterviewResult(id, completedAt, room.jobRole, report, if(room.cameraOn) "영상 면접" else "음성 면접", "${elapsedSeconds / 60}분 ${elapsedSeconds % 60}초")) + results
         finishedInterviewId = id
         activeInterviewId = null
-        room = room.copy(phase = RoomPhase.FINISHED, transcript = "샘플 답변: 제 역할과 실행, 결과를 중심으로 설명했습니다.")
+        room = room.copy(phase = RoomPhase.FINISHED, endedEarly = endedEarly, transcript = "샘플 답변: 제 역할과 실행, 결과를 중심으로 설명했습니다.")
     }
 }
 
