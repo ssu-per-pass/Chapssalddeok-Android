@@ -9,7 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import moe.misakachan.chapssalddeok.presentation.account.ProfileInitial
+import moe.misakachan.chapssalddeok.ui.component.AppLogo
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -46,6 +53,18 @@ import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 fun HomePhoneScreen(state: HomeUiState, actions: HomeActions) {
     PhoneNavigationShell(selected = AppNavDestination.Home, onSelect = actions.onNavigate) {
         AppPage {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AppLogo(Modifier.weight(1f))
+                IconButton(onClick = LocalSampleSettings.current) {
+                    AppIcon(AppIcons.Settings, tint = AppTheme.colors.textSecondary, contentDescription = "설정")
+                }
+                IconButton(
+                    onClick = LocalSampleProfile.current,
+                    modifier = Modifier.semantics { contentDescription = "마이페이지" },
+                ) {
+                    ProfileInitial(state.userName, 36.dp)
+                }
+            }
             AppPageHeader(
                 title = if (state.userName.isBlank()) "찹쌀떡" else "${state.userName}님, 안녕하세요",
             )

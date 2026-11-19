@@ -16,19 +16,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun SampleDialogs(s: SampleSession, settings: Boolean, closeSettings: () -> Unit,
+fun SampleDialogs(s: SampleSession,
     upload: Boolean, closeUpload: () -> Unit, booking: Boolean, closeBooking: () -> Unit,
     cancel: PhoneScheduleItem?, closeCancel: () -> Unit, delete: ResumeItem?, closeDelete: () -> Unit,
     onContinue: () -> Unit) {
-    if (settings) {
-        AlertDialog(onDismissRequest = closeSettings, title = { Text("설정") },
-            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                AppTextField(s.userName, { s.userName = it }, label = "프로필 이름")
-                AppSwitchRow("면접 일정 알림", s.notifications, { s.notifications = it }, description = "샘플 설정으로 실제 알림을 보내지 않아요.")
-                AppSwitchRow("연습 피드백 표시", s.feedback, { s.feedback = it })
-                Text("샘플 모드 · 인증과 서버 연결 없이 체험할 수 있어요.")
-            } }, confirmButton = { AppButton("저장", closeSettings) })
-    }
     if (upload) {
         var name by rememberSaveable { mutableStateOf("안드로이드_개발_이력서.pdf") }
         var review by rememberSaveable { mutableStateOf(false) }

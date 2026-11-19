@@ -14,6 +14,11 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalProfileStatus
+import moe.misakachan.chapssalddeok.presentation.account.AccountScreen
+import moe.misakachan.chapssalddeok.presentation.account.AccountSection
+import moe.misakachan.chapssalddeok.presentation.account.AccountSettingsScreen
 import moe.misakachan.chapssalddeok.presentation.home.HomeScreen
 import moe.misakachan.chapssalddeok.presentation.home.sampleHomeState
 import moe.misakachan.chapssalddeok.presentation.home.HomeResume
@@ -68,6 +73,7 @@ object Routes {
     fun report(interviewId: String) = "report/$interviewId"
     const val HISTORY = "history"
     const val PHONE = "phone"
+    const val ACCOUNT_SETTINGS = "account/settings"
     const val CONNECTION_CHECK = "debug/connection"
     const val COMPONENT_GALLERY = "debug/components"
 
@@ -88,6 +94,14 @@ private fun NavController.navigateTo(destination: AppNavDestination) {
     }
 }
 
+private fun AccountSection.route() = "account/${name.lowercase()}"
+
+private fun NavController.openAccountPage(route: String) {
+    if (currentDestination?.route != route && !popBackStack(route, inclusive = false)) {
+        navigate(route) { launchSingleTop = true }
+    }
+}
+
 /**
  * 와이어프레임 단계의 화면 연결. 데이터는 모두 임시 값이고, 연동 단계에서 화면별 ViewModel과 저장소로 바꾼다.
  * 화면은 폰/태블릿 파일이 따로이며 같은 상태·동작 객체를 받는다. 서버 응답 모양은 docs/api.md(백엔드 저장소)를 따른다.
@@ -99,14 +113,18 @@ fun AppNavHost(initialFrame: String? = null) {
     val session: SampleSession = viewModel()
     var setup by session::setup
     val sampleResumes = session.resumes
-    var settings by rememberSaveable { mutableStateOf(false) }
     var upload by rememberSaveable { mutableStateOf(false) }
     var booking by rememberSaveable { mutableStateOf(false) }
     var cancel by remember { mutableStateOf<PhoneScheduleItem?>(null) }
     var delete by remember { mutableStateOf<ResumeItem?>(null) }
-    SampleDialogs(session, settings, { settings = false }, upload, { upload = false }, booking, { booking = false }, cancel, { cancel = null }, delete, { delete = null },
+    SampleDialogs(session, upload, { upload = false }, booking, { booking = false }, cancel, { cancel = null }, delete, { delete = null },
         onContinue = { nav.navigate(Routes.SETUP) })
-    CompositionLocalProvider(LocalSampleSettings provides { settings = true }, LocalSampleSchedule provides { navigate(AppNavDestination.Phone) }) {
+    CompositionLocalProvider(
+        LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
+        LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
+        LocalSampleSchedule provides { navigate(AppNavDestination.Phone) },
+        LocalProfileStatus provides session.jobProfile.status,
+    ) {
 
     NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: Routes.LOGIN) {
         composable("debug/figma") { FigmaStatesScreen({ nav.navigate("debug/frame/$it") }, { nav.popBackStack() }) }
@@ -171,6 +189,43 @@ fun AppNavHost(initialFrame: String? = null) {
                     onCheckSchedule = { navigate(AppNavDestination.Phone) },
                     onNavigate = navigate,
                 ),
+            )
+        }
+        AccountSection.entries.forEach { section ->
+            composable(section.route()) {
+                AccountScreen(
+                    section = section,
+                    name = session.userName,
+                    email = session.profileEmail,
+                    job = session.jobProfile,
+                    onNavigate = navigate,
+                    onBack = { nav.popBackStack() },
+                    onSection = { nav.openAccountPage(it.route()) },
+                    onSaveBasic = { name, email ->
+                        session.userName = name
+                        session.profileEmail = email
+                        nav.popBackStack()
+                    },
+                    onSaveJob = { job ->
+                        session.jobProfile = job
+                        setup = setup.copy(jobRole = job.role)
+                        nav.popBackStack()
+                    },
+                    onLogout = {
+                        nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
+                    },
+                )
+            }
+        }
+        composable(Routes.ACCOUNT_SETTINGS) {
+            AccountSettingsScreen(
+                name = session.userName,
+                scheduleAlerts = session.notifications,
+                reportAlerts = session.reportNotifications,
+                onScheduleAlerts = { session.notifications = it },
+                onReportAlerts = { session.reportNotifications = it },
+                onNavigate = navigate,
+                onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.RESUMES) {

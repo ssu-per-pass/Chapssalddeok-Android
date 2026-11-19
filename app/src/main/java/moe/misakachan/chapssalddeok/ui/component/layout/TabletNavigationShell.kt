@@ -83,15 +83,15 @@ fun AppSidebarPromoCard(
 
 /** 사이드바 맨 아래 내 정보 카드(이니셜 동그라미 + 이름 + 상태). */
 @Composable
-fun AppProfileCard(name: String, status: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun AppProfileCard(name: String, status: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: (() -> Unit)? = null) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(colors.surface, shape)
-            .border(1.dp, colors.border, shape)
+            .background(if (selected) colors.primarySoft else colors.surface, shape)
+            .border(1.dp, if (selected) colors.primaryBorder else colors.border, shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -115,7 +115,7 @@ fun AppProfileCard(name: String, status: String, modifier: Modifier = Modifier, 
  */
 @Composable
 fun AppSidebar(
-    selected: AppNavDestination,
+    selected: AppNavDestination?,
     onSelect: (AppNavDestination) -> Unit,
     modifier: Modifier = Modifier,
     items: List<AppNavItem> = rememberNavigationItems(),
@@ -147,7 +147,7 @@ fun AppSidebar(
 /** 태블릿·폴더블 화면 틀: 왼쪽 사이드바 + 오른쪽 본문. */
 @Composable
 fun TabletNavigationShell(
-    selected: AppNavDestination,
+    selected: AppNavDestination?,
     onSelect: (AppNavDestination) -> Unit,
     modifier: Modifier = Modifier,
     onSettings: (() -> Unit)? = null,
