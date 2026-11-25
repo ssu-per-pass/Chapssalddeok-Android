@@ -12,7 +12,7 @@ import moe.misakachan.chapssalddeok.ui.theme.AppTheme
  */
 enum class RoomPhase { ASKING, READY, LISTENING, PROCESSING, FINISHED }
 
-/** 서버 `question`/`transcript`/`filler` 이벤트를 화면 상태로 옮긴 모양. 카메라 미리보기는 연동 단계에서 이 위에 얹는다. */
+/** 서버 `question`/`transcript`/`filler` 이벤트를 화면 상태로 옮긴 모양. [notice]는 조작 줄의 설명 자리에 보인다. */
 data class InterviewRoomUiState(
     val number: Int = 1,
     val total: Int = 5,
@@ -32,6 +32,9 @@ data class InterviewRoomUiState(
     val immersive: Boolean = false,
     val interviewerFace: String = "기본 면접관",
     val endedEarly: Boolean = false,
+    /** 이어갈 수 없는 오류(한국어). 값이 있으면 면접방 대신 오류 화면을 보인다. */
+    val error: String? = null,
+    val errorRetryable: Boolean = false,
 )
 
 data class InterviewRoomActions(
@@ -64,7 +67,9 @@ internal data class RoomControl(
     val primaryVariant: AppButtonVariant = AppButtonVariant.Primary,
 )
 
-internal fun InterviewRoomUiState.control(): RoomControl = when (phase) {
+internal fun InterviewRoomUiState.control(): RoomControl = baseControl().let { if (notice != null) it.copy(description = notice) else it }
+
+private fun InterviewRoomUiState.baseControl(): RoomControl = when (phase) {
     RoomPhase.ASKING -> RoomControl("질문을 듣고 있어요", "질문 재생 중에는 답변을 녹음하지 않아요.", primary = "질문 재생 중", primaryEnabled = false)
     RoomPhase.READY -> RoomControl("준비되면 답변을 시작해주세요", "아직 답변은 녹음되지 않아요.", primary = "답변 시작")
     RoomPhase.LISTENING -> RoomControl(

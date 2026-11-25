@@ -34,6 +34,16 @@ import moe.misakachan.chapssalddeok.presentation.resume.ContentResolverPdfFileRe
 import moe.misakachan.chapssalddeok.presentation.resume.PdfFileReader
 import moe.misakachan.chapssalddeok.presentation.resume.ResumeRegistrationViewModel
 import moe.misakachan.chapssalddeok.presentation.resume.ResumeViewModel
+import moe.misakachan.chapssalddeok.presentation.interview.AndroidAudioRecorder
+import moe.misakachan.chapssalddeok.presentation.interview.AndroidCameraAvailability
+import moe.misakachan.chapssalddeok.presentation.interview.AndroidSpeaker
+import moe.misakachan.chapssalddeok.presentation.interview.AudioRecorder
+import moe.misakachan.chapssalddeok.presentation.interview.CameraAvailability
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewLaunchConfigs
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomViewModel
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupViewModel
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewStarter
+import moe.misakachan.chapssalddeok.presentation.interview.Speaker
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -58,9 +68,21 @@ private val repositoryModule = module {
     single<PhoneScheduleRepository> { RemotePhoneScheduleRepository(get()) }
 }
 
+private val interviewModule = module {
+    single { InterviewLaunchConfigs() }
+    single { InterviewStarter(get(), get()) }
+    single<AudioRecorder> { AndroidAudioRecorder() }
+    single<CameraAvailability> { AndroidCameraAvailability(androidContext()) }
+    // 면접방마다 새 TextToSpeech를 만들고, ViewModel이 사라질 때 놓는다.
+    factory<Speaker> { AndroidSpeaker(androidContext()) }
+    viewModel { InterviewSetupViewModel(get(), get(), get(), get()) }
+    viewModel { (sessionId: String) -> InterviewRoomViewModel(sessionId, get(), get(), get(), get()) }
+}
+
 val appModules = listOf(
     networkModule,
     repositoryModule,
+    interviewModule,
     module { viewModel { HomeViewModel(get(), get(), get(), get()) } },
     module { viewModel { AccountViewModel(get(), get()) } },
     module { viewModel { ResumeViewModel(get(), get()) } },

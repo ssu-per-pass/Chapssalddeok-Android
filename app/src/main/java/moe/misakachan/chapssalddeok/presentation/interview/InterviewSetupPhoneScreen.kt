@@ -24,7 +24,7 @@ fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSe
         step = if (environment) 2 else 1,
         footer = {
             AppButton(
-                if (environment) "면접 시작하기" else "환경 점검으로",
+                if (environment) (if (state.starting) "면접을 만드는 중…" else "면접 시작하기") else "환경 점검으로",
                 { if (environment) actions.onStart() else environment = true },
                 enabled = hasConditions && (!environment || state.canStart),
             )

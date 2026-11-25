@@ -75,7 +75,7 @@ fun InterviewRoomPhoneScreen(state: InterviewRoomUiState, actions: InterviewRoom
             if (state.modeLabel == "실전 모드" && state.phase == RoomPhase.ASKING) AppWaveform()
             state.transcript?.takeIf { state.modeLabel != "실전 모드" && state.phase != RoomPhase.FINISHED }?.let { AppQuoteBox(it, label = "내 답변") }
             if (state.cameraOn) {
-                AppCameraPreview(Modifier.width(200.dp), label = "내 화면", status = "샘플 미리보기")
+                SelfViewPreview(Modifier.width(200.dp), label = "내 화면")
             }
         }
         AppInterviewControlBar(
@@ -83,12 +83,12 @@ fun InterviewRoomPhoneScreen(state: InterviewRoomUiState, actions: InterviewRoom
                 state.phase == RoomPhase.FINISHED && state.endedEarly -> "면접을 일찍 종료했어요"
                 state.phase == RoomPhase.LISTENING && state.pausable -> "답변 녹음 중 · ${state.answerElapsedText}"
                 state.phase == RoomPhase.LISTENING -> "답변 녹음 중"
-                state.phase == RoomPhase.PROCESSING -> "샘플 답변을 정리하고 있어요"
+                state.phase == RoomPhase.PROCESSING -> "답변을 정리하고 있어요"
                 else -> control.title
             },
-            statusDescription = when (state.phase) {
-                RoomPhase.LISTENING -> "샘플 녹음 상태예요. 완료를 누르면 다음 질문으로 이동해요."
-                RoomPhase.ASKING -> "샘플 질문 상태가 끝나면 답변을 시작할 수 있어요."
+            statusDescription = state.notice ?: when (state.phase) {
+                RoomPhase.LISTENING -> "말을 마쳤다면 답변 완료를 눌러주세요."
+                RoomPhase.ASKING -> "질문이 끝나면 답변을 시작할 수 있어요."
                 else -> control.description
             },
             recording = control.recording,

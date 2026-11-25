@@ -70,7 +70,7 @@ fun InterviewRoomTabletScreen(state: InterviewRoomUiState, actions: InterviewRoo
                 state.transcript?.let { AppQuoteBox(it, label = "내 답변") }
             }
             if (state.cameraOn) {
-                Box(Modifier.width(264.dp)) { AppCameraPreview(label = "내 화면", status = "카메라 켜짐") }
+                Box(Modifier.width(264.dp)) { SelfViewPreview(label = "내 화면", status = "카메라 켜짐") }
             }
         }
         AppInterviewControlBar(

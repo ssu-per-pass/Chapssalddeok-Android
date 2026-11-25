@@ -34,6 +34,16 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import moe.misakachan.chapssalddeok.domain.error.AppError
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomRoute
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupRoute
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewStarter
 import moe.misakachan.chapssalddeok.presentation.debug.ComponentGalleryScreen
 import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckRoute
 import moe.misakachan.chapssalddeok.presentation.history.HistoryActions
@@ -72,7 +82,8 @@ object Routes {
     const val HOME = "home"
     const val RESUMES = "resumes"
     const val SETUP = "interview/setup"
-    const val ROOM = "interview/room"
+    const val ROOM = "interview/room/{sessionId}"
+    fun room(sessionId: String) = "interview/room/$sessionId"
     const val REPORT = "report/{interviewId}"
     fun report(interviewId: String) = "report/$interviewId"
     const val HISTORY = "history"
@@ -135,14 +146,21 @@ fun AppNavHost(initialFrame: String? = null) {
             wasSignedIn = user != null
         }
     }
-    var setup by session::setup
-    // 면접 설정의 직무는 프로필의 희망 직무에서 시작한다(설정 화면 ViewModel은 이후 단계).
-    LaunchedEffect(profile?.jobRole) {
-        profile?.jobRole?.takeIf { it.isNotBlank() }?.let { setup = setup.copy(jobRole = it) }
+    val starter: InterviewStarter = koinInject()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // 리포트의 "이 질문 다시 연습하기": 질문 하나로 새 면접을 만들어 면접방으로 간다.
+    val retryQuestion: (String) -> Unit = { text ->
+        scope.launch {
+            starter.retryQuestion(text).fold(
+                onSuccess = { nav.navigate(Routes.room(it)) },
+                onFailure = { Toast.makeText(context, (it as? AppError)?.message ?: AppError.UNKNOWN_MESSAGE, Toast.LENGTH_SHORT).show() },
+            )
+        }
     }
     var booking by rememberSaveable { mutableStateOf(false) }
     var cancel by remember { mutableStateOf<PhoneScheduleItem?>(null) }
-    SampleDialogs(session, booking, { booking = false }, cancel, { cancel = null })
+    SampleDialogs(session, profile?.jobRole.orEmpty(), booking, { booking = false }, cancel, { cancel = null })
     CompositionLocalProvider(
         LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
         LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
@@ -155,21 +173,15 @@ fun AppNavHost(initialFrame: String? = null) {
         composable("debug/frame/{nodeId}") { entry ->
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
                 onExit = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) },
-                onStart = { state ->
-                    session.setup = state
-                    session.start()
-                    nav.navigate(Routes.ROOM)
-                },
+                onStart = { nav.navigate(Routes.SETUP) },
                 onReport = { nav.navigate(Routes.report(session.latestResult.id)) })
         }
         composable("resumes/register") {
             ResumeRegistrationRoute(
                 onNavigate = navigate,
                 onBack = { nav.popBackStack() },
-                onFinish = { resumeId, role ->
-                    setup = setup.copy(selectedResumeId = resumeId, jobRole = role.ifBlank { setup.jobRole })
-                    navigate(AppNavDestination.Interview)
-                },
+                // 새 이력서는 목록의 맨 위라서, 설정 화면이 열리면 자동으로 고른다.
+                onFinish = { _, _ -> navigate(AppNavDestination.Interview) },
             )
         }
         composable("report/loading/{interviewId}") { entry ->
@@ -227,70 +239,20 @@ fun AppNavHost(initialFrame: String? = null) {
             ResumeRoute(onRegister = { nav.navigate("resumes/register") }, onNavigate = navigate)
         }
         composable(Routes.SETUP) {
-            // 면접 설정의 이력서 목록은 서버에서 온다(나머지 설정은 다음 단계 전까지 샘플).
-            val resumeModel: ResumeViewModel = koinViewModel()
-            val resumeState by resumeModel.uiState.collectAsStateWithLifecycle()
-            val resumeList = resumeState.resumes
-            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeModel.refresh() }
-            // 고른 이력서가 목록에 없으면(삭제 등) 가장 최근 이력서로 바꾼다.
-            LaunchedEffect(resumeList) {
-                val first = resumeList.firstOrNull()
-                if (first != null && resumeList.none { it.id == setup.selectedResumeId }) {
-                    setup = setup.copy(selectedResumeId = first.id, jobRole = first.jobRole.ifBlank { setup.jobRole })
-                }
-            }
-            InterviewSetupScreen(
-                state = setup.copy(resumes = resumeList, userName = userName),
-                actions = InterviewSetupActions(
-                    onSelectResume = { setup = setup.copy(selectedResumeId = it.id, jobRole = it.jobRole.ifBlank { setup.jobRole }) },
-                    onJobRoleChange = { setup = setup.copy(jobRole = it) },
-                    onModeChange = { setup = setup.copy(mode = it) },
-                    onMediaChange = { setup = setup.copy(media = it) },
-                    onLengthChange = { setup = setup.copy(length = it) },
-                    onFollowUpChange = { setup = setup.copy(followUp = it) },
-                    onShowInterviewerChange = { setup = setup.copy(showInterviewer = it) },
-                    onInterviewerFaceChange = { setup = setup.copy(interviewerFace = it) },
-                    onRetryEnvironment = { setup = setup.copy(environment = moe.misakachan.chapssalddeok.presentation.interview.EnvironmentCheck(cameraReady = true, micDetected = true, micLevel = .6f)) },
-                    onTestRecording = { setup = setup.copy(environment = setup.environment.copy(notice = "샘플 녹음 테스트 완료 · 입력 정상")) },
-                    onStart = { session.start(); nav.navigate(Routes.ROOM) },
-                    onHome = { navigate(AppNavDestination.Home) },
-                    onBack = { if (!nav.popBackStack()) navigate(AppNavDestination.Home) },
-                    onNavigate = navigate,
-                ),
+            InterviewSetupRoute(
+                userName = userName,
+                onStarted = { nav.navigate(Routes.room(it)) },
+                onHome = { navigate(AppNavDestination.Home) },
+                onBack = { if (!nav.popBackStack()) navigate(AppNavDestination.Home) },
+                onNavigate = navigate,
             )
         }
-        composable(Routes.ROOM) {
-            var room by session::room
-            var confirmExit by rememberSaveable { mutableStateOf(false) }
-            BackHandler(room.phase != RoomPhase.FINISHED) { confirmExit = true }
-            if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false },
-                title = { Text("면접을 종료할까요?") }, text = { Text("지금까지의 샘플 답변으로 리포트를 만들어요.") },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmExit = false; session.finish(endedEarly = true) }) {
-                    Text("면접 종료", color = moe.misakachan.chapssalddeok.ui.theme.AppTheme.colors.error)
-                } },
-                confirmButton = { AppButton("계속하기", { confirmExit = false }, fullWidth = false) })
-            LaunchedEffect(room.phase, room.number) {
-                when (room.phase) {
-                    RoomPhase.ASKING -> { delay(1800); room = room.copy(phase = RoomPhase.READY) }
-                    RoomPhase.PROCESSING -> { delay(1000); session.answer() }
-                    else -> Unit
-                }
-            }
-            LaunchedEffect(Unit) { while (true) { delay(1000); session.tick() } }
-            InterviewRoomScreen(
-                state = room,
-                actions = InterviewRoomActions(
-                    onStartAnswer = { session.beginAnswer() },
-                    onEndAnswer = { room = room.copy(phase = RoomPhase.PROCESSING, transcript = "샘플 답변을 정리하고 있어요.") },
-                    onPause = { room = room.copy(phase = RoomPhase.READY, transcript = "일시정지했어요. 답변하기를 누르면 다시 시작해요.") },
-                    onReplay = { room = room.copy(phase = RoomPhase.ASKING) },
-                    onFinish = { confirmExit = true },
-                    onViewReport = {
-                        session.finishedInterviewId?.let { id ->
-                            nav.navigate("report/loading/$id") { popUpTo(Routes.ROOM) { inclusive = true } }
-                        }
-                    },
-                ),
+        composable(Routes.ROOM, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
+            InterviewRoomRoute(
+                sessionId = entry.arguments?.getString("sessionId").orEmpty(),
+                // 리포트 화면은 다음 단계에서 실제 세션 id를 읽는다.
+                onViewReport = { id -> nav.navigate("report/loading/$id") { popUpTo(Routes.ROOM) { inclusive = true } } },
+                onExit = { navigate(AppNavDestination.Home) },
             )
         }
         composable(Routes.REPORT) { entry ->
@@ -298,7 +260,7 @@ fun AppNavHost(initialFrame: String? = null) {
             if (result != null) {
                 ReportScreen(result.report.copy(userName = userName, feedbackVisible = feedbackVisible), ReportActions(
                     onNavigate = navigate,
-                    onRetryQuestion = { question -> session.start(question.prompt); nav.navigate(Routes.ROOM) }))
+                    onRetryQuestion = { question -> retryQuestion(question.prompt) }))
             } else {
                 androidx.compose.foundation.layout.Column {
                     androidx.compose.material3.Text("이 샘플 리포트를 찾을 수 없어요.")

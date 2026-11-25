@@ -15,7 +15,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun SampleDialogs(s: SampleSession,
+fun SampleDialogs(s: SampleSession, defaultRole: String,
     booking: Boolean, closeBooking: () -> Unit,
     cancel: PhoneScheduleItem?, closeCancel: () -> Unit) {
     if (booking) {
@@ -23,7 +23,7 @@ fun SampleDialogs(s: SampleSession,
         val tablet = moe.misakachan.chapssalddeok.ui.theme.AppTheme.formFactor == moe.misakachan.chapssalddeok.ui.theme.AppFormFactor.Tablet
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
         var date by rememberSaveable { mutableStateOf(LocalDateTime.now().plusDays(1).withHour(19).withMinute(0).format(formatter)) }
-        var role by rememberSaveable { mutableStateOf(s.setup.jobRole) }
+        var role by rememberSaveable { mutableStateOf(defaultRole) }
         var expired by rememberSaveable { mutableStateOf(false) }
         val parsed = runCatching { LocalDateTime.parse(date, formatter) }.getOrNull()
         fun validAt(value: LocalDateTime?, now: LocalDateTime) =
