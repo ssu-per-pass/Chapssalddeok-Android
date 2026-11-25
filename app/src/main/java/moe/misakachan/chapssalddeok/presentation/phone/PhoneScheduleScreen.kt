@@ -20,25 +20,45 @@ import moe.misakachan.chapssalddeok.ui.component.AppButtonVariant
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppIcon
 import moe.misakachan.chapssalddeok.ui.component.AppIcons
+import moe.misakachan.chapssalddeok.ui.component.AppInfoBanner
+import moe.misakachan.chapssalddeok.ui.component.AppLoadingIndicator
 import moe.misakachan.chapssalddeok.ui.component.AppTone
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 
-/** `POST /phone-schedules`로 저장하는 예약. 알람은 앱(AlarmManager)이 직접 울린다. */
+/** 서버에 저장된 대기 중 예약. [scheduledAt]은 기기 시간대로 이미 읽기 좋게 만든 글이다. 알람은 앱(AlarmManager)이 직접 울린다. */
 data class PhoneScheduleItem(val id: String, val scheduledAt: String, val jobRole: String)
 
-data class PhoneScheduleUiState(val schedules: List<PhoneScheduleItem> = emptyList(), val userName: String = "") {
+/**
+ * [loading]은 목록을 불러오는 중, [error]는 마지막 불러오기·취소·시작 실패 이유(한국어).
+ * [saving]·[bookingError]·[booked]는 예약 창, [starting]·[startedSessionId]는 알림에서 면접을 시작하는 흐름이다.
+ */
+data class PhoneScheduleUiState(
+    val schedules: List<PhoneScheduleItem> = emptyList(),
+    val userName: String = "",
+    /** 프로필의 지원 직무. 예약 창의 직무 기본값. */
+    val defaultRole: String = "",
+    val loading: Boolean = false,
+    val error: String? = null,
+    val saving: Boolean = false,
+    val bookingError: String? = null,
+    val booked: Boolean = false,
+    val cancellingId: String? = null,
+    val starting: Boolean = false,
+    val startedSessionId: String? = null,
+) {
     val canAdd: Boolean get() = schedules.size < MAX_SCHEDULES
 
     companion object {
-        const val MAX_SCHEDULES = 10
+        const val MAX_SCHEDULES = moe.misakachan.chapssalddeok.domain.phone.MAX_SCHEDULES
     }
 }
 
 data class PhoneScheduleActions(
     val onAdd: () -> Unit = {},
     val onCancel: (PhoneScheduleItem) -> Unit = {},
+    val onRetry: () -> Unit = {},
     val onNavigate: (AppNavDestination) -> Unit = {},
 )
 
@@ -51,7 +71,23 @@ fun PhoneScheduleScreen(state: PhoneScheduleUiState, actions: PhoneScheduleActio
     }
 }
 
-internal const val PHONE_SCHEDULE_GUIDE = "정해둔 시각에 면접관이 전화를 걸어와요. 예약은 1분 뒤부터 30일 안, 최대 10개까지 만들 수 있어요."
+internal const val PHONE_SCHEDULE_GUIDE = "정해둔 시각에 면접관이 전화를 걸어와요. 예약은 1분 뒤부터 30일 안, 최대 10개까지 만들 수 있어요. 예약 시각에 알림이 오면 눌러서 면접을 시작해요."
+
+/** 불러오는 중이면 진행 표시, 실패했으면 이유와 '다시 시도'를 보여 준다. 둘 다 아니면 아무것도 그리지 않는다. */
+@Composable
+internal fun PhoneScheduleLoadStatus(state: PhoneScheduleUiState, onRetry: () -> Unit) {
+    if (state.error != null) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start) {
+            AppInfoBanner(state.error, tone = AppTone.Error)
+            AppButton("다시 시도", onRetry, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
+        }
+    } else if (state.loading || state.starting) {
+        AppLoadingIndicator()
+    }
+}
+
+/** 목록이 비어 보여도 되는 때(불러오기가 끝났고 오류가 없을 때). */
+internal val PhoneScheduleUiState.showEmpty: Boolean get() = schedules.isEmpty() && !loading && !starting && error == null
 
 /** 예약 한 줄 카드(두 화면 공통). */
 @Composable

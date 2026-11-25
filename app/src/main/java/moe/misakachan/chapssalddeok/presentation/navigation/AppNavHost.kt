@@ -12,7 +12,6 @@ import moe.misakachan.chapssalddeok.presentation.report.ReportPhase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
-import androidx.lifecycle.viewmodel.compose.viewModel
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalProfileStatus
@@ -60,10 +59,9 @@ import moe.misakachan.chapssalddeok.presentation.login.LoginActions
 import moe.misakachan.chapssalddeok.presentation.login.LoginRoute
 import moe.misakachan.chapssalddeok.domain.auth.AuthRepository
 import org.koin.compose.koinInject
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleActions
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleItem
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleScreen
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleUiState
+import moe.misakachan.chapssalddeok.domain.phone.PhoneScheduleSync
+import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
 import moe.misakachan.chapssalddeok.presentation.report.ReportActions
 import moe.misakachan.chapssalddeok.presentation.report.ReportRoute
 import moe.misakachan.chapssalddeok.presentation.report.ReportUiState
@@ -115,14 +113,13 @@ private fun NavController.openAccountPage(route: String) {
 }
 
 /**
- * 와이어프레임 단계의 화면 연결. 데이터는 모두 임시 값이고, 연동 단계에서 화면별 ViewModel과 저장소로 바꾼다.
+ * 화면 연결. 데이터는 화면별 ViewModel과 저장소에서 온다.
  * 화면은 폰/태블릿 파일이 따로이며 같은 상태·동작 객체를 받는다. 서버 응답 모양은 docs/api.md(백엔드 저장소)를 따른다.
  */
 @Composable
-fun AppNavHost(initialFrame: String? = null) {
+fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, onPendingScheduleHandled: () -> Unit = {}) {
     val nav = rememberNavController()
     val navigate: (AppNavDestination) -> Unit = { nav.navigateTo(it) }
-    val session: SampleSession = viewModel()
     val auth: AuthRepository = koinInject()
     val users: UserRepository = koinInject()
     val settings: SettingsRepository = koinInject()
@@ -155,9 +152,18 @@ fun AppNavHost(initialFrame: String? = null) {
             )
         }
     }
-    var booking by rememberSaveable { mutableStateOf(false) }
-    var cancel by remember { mutableStateOf<PhoneScheduleItem?>(null) }
-    SampleDialogs(session, profile?.jobRole.orEmpty(), booking, { booking = false }, cancel, { cancel = null })
+    // 로그인하면 서버의 대기 중 예약으로 기기 알람을 맞추고, 로그아웃하면 이 기기의 알람을 모두 지운다.
+    val phoneSync: PhoneScheduleSync = koinInject()
+    LaunchedEffect(authUser?.uid) {
+        if (authUser != null) phoneSync.sync() else phoneSync.clear()
+    }
+    // 예약 알림을 눌러 들어오면 전화면접 화면으로 가서 면접을 시작한다. 로그인 전이면 로그인 뒤에 간다.
+    val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(pendingScheduleId, authUser?.uid, currentRoute) {
+        if (pendingScheduleId != null && authUser != null && currentRoute != null && currentRoute != Routes.LOGIN && currentRoute != Routes.PHONE) {
+            navigate(AppNavDestination.Phone)
+        }
+    }
     CompositionLocalProvider(
         LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
         LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
@@ -191,7 +197,10 @@ fun AppNavHost(initialFrame: String? = null) {
                     onConnectionCheck = { nav.navigate(Routes.CONNECTION_CHECK) },
                     onComponentGallery = { nav.navigate(Routes.COMPONENT_GALLERY) },
                 ),
-                onSignedIn = { nav.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } } },
+                onSignedIn = {
+                    val next = if (pendingScheduleId != null) Routes.PHONE else Routes.HOME
+                    nav.navigate(next) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                },
             )
         }
         composable(Routes.CONNECTION_CHECK) { ConnectionCheckRoute(onBack = { nav.popBackStack() }) }
@@ -246,9 +255,12 @@ fun AppNavHost(initialFrame: String? = null) {
             HistoryRoute(userName, HistoryActions(onNavigate = navigate), onOpenReport = { nav.navigate(Routes.report(it)) })
         }
         composable(Routes.PHONE) {
-            PhoneScheduleScreen(
-                PhoneScheduleUiState(session.schedules, userName),
-                PhoneScheduleActions(onAdd = { booking = true }, onCancel = { cancel = it }, onNavigate = navigate),
+            PhoneScheduleRoute(
+                userName = userName,
+                pendingScheduleId = pendingScheduleId,
+                onPendingHandled = onPendingScheduleHandled,
+                onStarted = { nav.navigate(Routes.room(it)) },
+                onNavigate = navigate,
             )
         }
     }

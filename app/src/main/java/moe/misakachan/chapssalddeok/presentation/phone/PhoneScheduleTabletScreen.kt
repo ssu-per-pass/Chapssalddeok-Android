@@ -49,7 +49,8 @@ fun PhoneScheduleTabletScreen(state: PhoneScheduleUiState, actions: PhoneSchedul
                     AppButton("새 예약 만들기", actions.onAdd, enabled = state.canAdd)
                 }
                 Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (state.schedules.isEmpty()) {
+                    PhoneScheduleLoadStatus(state, actions.onRetry)
+                    if (state.showEmpty) {
                         AppCard { EmptyState("예약된 전화 면접이 없어요.", face = MascotFace.Calm) }
                     }
                     state.schedules.forEach { PhoneScheduleCard(it, onCancel = { actions.onCancel(it) }) }

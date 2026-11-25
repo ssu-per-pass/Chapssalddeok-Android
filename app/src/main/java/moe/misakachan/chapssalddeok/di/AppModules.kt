@@ -8,7 +8,12 @@ import moe.misakachan.chapssalddeok.presentation.login.AuthViewModel
 import moe.misakachan.chapssalddeok.data.auth.FirebaseTokenProvider
 import moe.misakachan.chapssalddeok.data.auth.GoogleSignIn
 import moe.misakachan.chapssalddeok.data.interview.RemoteInterviewRepository
+import moe.misakachan.chapssalddeok.data.phone.AndroidScheduleAlarms
 import moe.misakachan.chapssalddeok.data.phone.RemotePhoneScheduleRepository
+import moe.misakachan.chapssalddeok.domain.phone.PhoneScheduleSync
+import moe.misakachan.chapssalddeok.domain.phone.ScheduleAlarms
+import moe.misakachan.chapssalddeok.presentation.phone.PhoneInterviewLauncher
+import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleViewModel
 import moe.misakachan.chapssalddeok.data.remote.InterviewSocketClient
 import moe.misakachan.chapssalddeok.data.remote.ServerApi
 import moe.misakachan.chapssalddeok.data.remote.withAppPlugins
@@ -68,6 +73,12 @@ private val repositoryModule = module {
     single<InterviewRepository> { RemoteInterviewRepository(get(), get()) }
     single<ReportRepository> { RemoteReportRepository(get()) }
     single<PhoneScheduleRepository> { RemotePhoneScheduleRepository(get()) }
+    single {
+        AndroidScheduleAlarms(androidContext(), androidContext().getSharedPreferences(AndroidScheduleAlarms.FILE_NAME, Context.MODE_PRIVATE))
+    }
+    single<ScheduleAlarms> { get<AndroidScheduleAlarms>() }
+    single { PhoneScheduleSync(get(), get()) }
+    single { PhoneInterviewLauncher(get(), get()) }
 }
 
 private val interviewModule = module {
@@ -90,6 +101,7 @@ val appModules = listOf(
     module { viewModel { HomeViewModel(get(), get(), get(), get()) } },
     module { viewModel { AccountViewModel(get(), get()) } },
     module { viewModel { ResumeViewModel(get(), get()) } },
+    module { viewModel { PhoneScheduleViewModel(get(), get(), get(), get(), get()) } },
     module { viewModel { ResumeRegistrationViewModel(get(), get(), get()) } },
     module { viewModel { SettingsViewModel(get()) } },
     module { viewModel { ConnectionCheckViewModel(get(), get(), get()) } },

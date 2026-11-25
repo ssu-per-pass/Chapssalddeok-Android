@@ -28,18 +28,19 @@ fun PhoneSchedulePhoneScreen(state: PhoneScheduleUiState, actions: PhoneSchedule
         AppPage {
             AppPageHeader(
                 title = "전화면접 예약",
-                subtitle = "샘플 예약을 만들고 취소할 수 있어요.",
+                subtitle = "예약한 시각에 알림이 울려요.",
                 trailing = { AppBadge("${state.schedules.size}/${PhoneScheduleUiState.MAX_SCHEDULES}") },
             )
             AppCard(style = AppCardStyle.Highlight, spacing = 12.dp) {
                 AppInfoBanner(
-                    "현재 시각에서 1분 뒤부터 30일 안까지 예약할 수 있어요. 실제 전화는 발신되지 않아요.",
+                    PHONE_SCHEDULE_GUIDE,
                     icon = AppIcons.NavPhone,
                     tone = AppTone.Neutral,
                 )
                 AppButton("새 예약 만들기", actions.onAdd, enabled = state.canAdd)
             }
-            if (state.schedules.isEmpty()) AppCard { EmptyState("예약된 전화 면접이 없어요.", face = MascotFace.Calm) }
+            PhoneScheduleLoadStatus(state, actions.onRetry)
+            if (state.showEmpty) AppCard { EmptyState("예약된 전화 면접이 없어요.", face = MascotFace.Calm) }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.schedules.forEach { PhoneScheduleCard(it, onCancel = { actions.onCancel(it) }) }
             }
