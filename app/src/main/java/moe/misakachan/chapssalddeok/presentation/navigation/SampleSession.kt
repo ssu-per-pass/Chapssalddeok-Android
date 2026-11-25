@@ -42,12 +42,6 @@ class SampleSession : ViewModel() {
     private var answerSeconds = 0
     var finishedInterviewId by mutableStateOf<String?>(null)
         private set
-    var notifications by mutableStateOf(true)
-    var reportNotifications by mutableStateOf(true)
-    var profileEmail by mutableStateOf("geonwoo@example.com")
-    internal var jobProfile by mutableStateOf(moe.misakachan.chapssalddeok.presentation.account.JobProfile())
-    var feedback by mutableStateOf(true)
-    var userName by mutableStateOf("건우")
     val questions = listOf("간단히 자기소개를 해 주세요.", "가장 어려웠던 문제를 어떻게 해결했나요?", "팀원과 의견을 조율한 경험을 알려주세요.", "기술을 선택한 이유는 무엇인가요?", "입사 후 기여하고 싶은 점은 무엇인가요?", "실패에서 배운 점은 무엇인가요?", "마지막으로 하고 싶은 이야기를 들려주세요.")
 
     fun result(id: String): SampleInterviewResult? = results.firstOrNull { it.id == id }

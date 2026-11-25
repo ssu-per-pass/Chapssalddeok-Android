@@ -26,9 +26,12 @@ import moe.misakachan.chapssalddeok.ui.component.layout.StandardSidebarFooter
 import moe.misakachan.chapssalddeok.ui.component.layout.TabletNavigationShell
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import moe.misakachan.chapssalddeok.presentation.settings.SettingsViewModel
+import org.koin.androidx.compose.koinViewModel
 
 internal data class JobProfile(
-    val role: String = "안드로이드 개발",
+    val role: String = "",
     val experience: String = "신입",
     val status: String = "취업 준비 중",
 )
@@ -40,21 +43,45 @@ internal enum class AccountSection(val title: String, val subtitle: String) {
     Job("취업 관련 정보 수정", "지금 준비 중인 직무와 경력 정보를 알려주세요."),
 }
 
+/** 마이페이지 계열 화면과 [AccountViewModel]을 잇는다. 저장이 성공하면 [onBack]으로 돌아간다. */
+@Composable
+internal fun AccountRoute(
+    section: AccountSection,
+    onNavigate: (AppNavDestination) -> Unit,
+    onBack: () -> Unit,
+    onSection: (AccountSection) -> Unit,
+    viewModel: AccountViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    AccountScreen(
+        section = section,
+        state = state,
+        onNavigate = onNavigate,
+        onBack = onBack,
+        onSection = onSection,
+        onSaveBasic = { name, email -> viewModel.saveBasic(name, email, onBack) },
+        onSaveJob = { viewModel.saveJob(it, onBack) },
+        onChangePassword = viewModel::changePassword,
+        onRetry = viewModel::load,
+        onLogout = viewModel::signOut, // user가 null이 되면 AppNavHost가 로그인으로 보낸다.
+    )
+}
+
 @Composable
 internal fun AccountScreen(
     section: AccountSection,
-    name: String,
-    email: String,
-    job: JobProfile,
+    state: AccountUiState,
     onNavigate: (AppNavDestination) -> Unit,
     onBack: () -> Unit,
     onSection: (AccountSection) -> Unit,
     onSaveBasic: (String, String) -> Unit,
     onSaveJob: (JobProfile) -> Unit,
+    onChangePassword: (current: String, new: String, onSuccess: () -> Unit) -> Unit,
+    onRetry: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val isProfile = section == AccountSection.Profile
-    AccountPage(name, onNavigate, profileSelected = true) {
+    AccountPage(state.name, onNavigate, profileSelected = true) {
         val tablet = AppTheme.formFactor == AppFormFactor.Tablet
         if (!isProfile || !tablet) {
             AppButton(
@@ -66,13 +93,44 @@ internal fun AccountScreen(
             )
         }
         AppPageHeader(section.title, eyebrow = "MY PAGE".takeIf { tablet && isProfile }, subtitle = section.subtitle)
-        when (section) {
-            AccountSection.Profile -> ProfileSummary(name, email, job, onSection, onLogout)
-            AccountSection.Basic -> BasicEditor(name, email, onSaveBasic)
-            AccountSection.Password -> PasswordEditor()
-            AccountSection.Job -> JobEditor(job, onSaveJob)
+        state.error?.let { AppInfoBanner(it, tone = AppTone.Error) }
+        if (!state.loaded) {
+            if (state.saving) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) { AppLoadingIndicator() }
+            } else {
+                AppButton("다시 불러오기", onRetry, variant = AppButtonVariant.Secondary, fullWidth = false)
+            }
+        } else {
+            when (section) {
+                AccountSection.Profile -> ProfileSummary(state.name, state.email, state.job, onSection, onLogout)
+                AccountSection.Basic -> BasicEditor(state.name, state.email, state.saving, onSaveBasic)
+                AccountSection.Password -> PasswordEditor(state.canChangePassword, state.saving, onChangePassword)
+                AccountSection.Job -> JobEditor(state.job, state.saving, onSaveJob)
+            }
         }
     }
+}
+
+/** 설정 화면과 [SettingsViewModel]을 잇는다. [name]은 사이드바의 내 정보 카드에 쓴다. */
+@Composable
+internal fun SettingsRoute(
+    name: String,
+    onNavigate: (AppNavDestination) -> Unit,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    AccountSettingsScreen(
+        name = name,
+        scheduleAlerts = state.scheduleAlerts,
+        reportAlerts = state.reportAlerts,
+        feedbackVisible = state.feedbackVisible,
+        onScheduleAlerts = viewModel::setScheduleAlerts,
+        onReportAlerts = viewModel::setReportAlerts,
+        onFeedbackVisible = viewModel::setFeedbackVisible,
+        onNavigate = onNavigate,
+        onBack = onBack,
+    )
 }
 
 @Composable
@@ -80,8 +138,10 @@ internal fun AccountSettingsScreen(
     name: String,
     scheduleAlerts: Boolean,
     reportAlerts: Boolean,
+    feedbackVisible: Boolean,
     onScheduleAlerts: (Boolean) -> Unit,
     onReportAlerts: (Boolean) -> Unit,
+    onFeedbackVisible: (Boolean) -> Unit,
     onNavigate: (AppNavDestination) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -108,7 +168,12 @@ internal fun AccountSettingsScreen(
             AccountDivider()
             AppSwitchRow("리포트 완료 알림", reportAlerts, onReportAlerts,
                 description = "면접 분석이 끝나면 결과를 확인할 수 있도록 알려드려요.")
-            Text("샘플 설정에서는 실제 알림을 보내지 않아요.", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+            Text("설정은 이 기기에만 저장돼요.", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+        }
+        AppCard(padding = 28.dp, spacing = 16.dp) {
+            AppCardHeader("연습 설정")
+            AppSwitchRow("연습 피드백 보기", feedbackVisible, onFeedbackVisible,
+                description = "리포트에서 평가와 개선 제안을 함께 보여드려요.")
         }
         AppCard(padding = 28.dp, spacing = 4.dp) {
             AppCardHeader("개인정보 및 서비스")
@@ -173,7 +238,7 @@ private fun ProfileSummary(
             },
         )
     } else if (confirmation == "withdraw") {
-        AccountNotice("회원 탈퇴", "샘플 화면에는 실제 계정이 없어요. 회원 탈퇴는 실제 계정 연결 후 사용할 수 있어요.") {
+        AccountNotice("회원 탈퇴", "회원 탈퇴는 아직 앱에서 지원하지 않아요.") {
             confirmation = null
         }
     }
@@ -191,7 +256,7 @@ private fun ProfileSummary(
                     Text(name, style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
                     AppBadge(job.status, tone = AppTone.Primary)
                 }
-                Text("${job.role} · ${job.experience}", style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
+                Text(listOf(job.role, job.experience).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { "희망 직무를 등록해 주세요" }, style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
             }
         }
     }
@@ -199,14 +264,14 @@ private fun ProfileSummary(
         AppCard(padding = 28.dp, spacing = 16.dp) {
             AppCardHeader("기본 정보", trailing = { EditButton("수정", "기본 정보 수정") { onSection(AccountSection.Basic) } })
             ProfileField("이름", name)
-            ProfileField("이메일", email)
+            ProfileField("이메일", email.ifBlank { "등록되지 않았어요" })
             ProfileField("휴대폰 번호", "등록되지 않았어요")
         }
     }
     val employment: @Composable () -> Unit = {
         AppCard(padding = 28.dp, spacing = 16.dp) {
             AppCardHeader("취업 관련 정보", trailing = { EditButton("수정", "취업 관련 정보 수정") { onSection(AccountSection.Job) } })
-            ProfileField("희망 직무", job.role)
+            ProfileField("희망 직무", job.role.ifBlank { "등록되지 않았어요" })
             ProfileField("경력", job.experience)
             ProfileField("준비 상태", job.status)
         }
@@ -247,7 +312,7 @@ private fun ProfileField(label: String, value: String) {
 }
 
 @Composable
-private fun BasicEditor(name: String, email: String, onSave: (String, String) -> Unit) {
+private fun BasicEditor(name: String, email: String, saving: Boolean, onSave: (String, String) -> Unit) {
     var draftName by rememberSaveable { mutableStateOf(name) }
     var draftEmail by rememberSaveable { mutableStateOf(email) }
     val validEmail = Patterns.EMAIL_ADDRESS.matcher(draftEmail.trim()).matches()
@@ -259,12 +324,12 @@ private fun BasicEditor(name: String, email: String, onSave: (String, String) ->
             isError = draftEmail.isNotBlank() && !validEmail,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-        SaveButton("저장하기", draftName.isNotBlank() && validEmail) { onSave(draftName.trim(), draftEmail.trim()) }
+        SaveButton("저장하기", draftName.isNotBlank() && validEmail, saving) { onSave(draftName.trim(), draftEmail.trim()) }
     }
 }
 
 @Composable
-private fun JobEditor(job: JobProfile, onSave: (JobProfile) -> Unit) {
+private fun JobEditor(job: JobProfile, saving: Boolean, onSave: (JobProfile) -> Unit) {
     var role by rememberSaveable { mutableStateOf(job.role) }
     var experience by rememberSaveable { mutableStateOf(job.experience) }
     var status by rememberSaveable { mutableStateOf(job.status) }
@@ -272,12 +337,12 @@ private fun JobEditor(job: JobProfile, onSave: (JobProfile) -> Unit) {
         AppTextField(role, { role = it }, label = "희망 직무", supportingText = "면접을 준비하고 싶은 직무를 입력해 주세요.")
         ProfileChoice("경력 구분", experience, listOf("신입", "인턴", "경력"), "지원하려는 포지션의 경력 구분을 선택해 주세요.") { experience = it }
         ProfileChoice("준비 상태", status, listOf("취업 준비 중", "이직 준비 중", "재직 중"), "현재 취업 준비 상태를 선택해 주세요.") { status = it }
-        SaveButton("저장하기", role.isNotBlank()) { onSave(JobProfile(role.trim(), experience, status)) }
+        SaveButton("저장하기", role.isNotBlank(), saving) { onSave(JobProfile(role.trim(), experience, status)) }
     }
 }
 
 @Composable
-private fun PasswordEditor() {
+private fun PasswordEditor(canChange: Boolean, saving: Boolean, onChange: (String, String, () -> Unit) -> Unit) {
     var current by remember { mutableStateOf("") }
     var updated by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -285,17 +350,25 @@ private fun PasswordEditor() {
     val meetsRules = updated.length >= 8 && updated.any { it in 'a'..'z' || it in 'A'..'Z' } &&
         updated.any(Char::isDigit) && updated.any { !it.isLetterOrDigit() && !it.isWhitespace() }
     if (showNotice) {
-        AccountNotice("비밀번호 변경", "비밀번호 변경은 실제 계정 연결 후 사용할 수 있어요.") { showNotice = false }
+        AccountNotice("비밀번호 변경", "비밀번호를 변경했어요.") { showNotice = false }
+    }
+    if (!canChange) {
+        EditorCard("비밀번호 변경", "Google 계정으로 로그인했어요.") {
+            AppInfoBanner("비밀번호는 Google 계정 설정에서 관리해요. 이 앱에서는 바꿀 수 없어요.")
+        }
+        return
     }
     EditorCard("비밀번호 변경", "현재 비밀번호를 확인한 뒤 새 비밀번호를 설정해 주세요.") {
         PasswordField("현재 비밀번호", current, { current = it }, "현재 로그인에 사용하는 비밀번호를 입력해 주세요.")
         PasswordField("새 비밀번호", updated, { updated = it }, "영문, 숫자, 특수문자를 조합해 8자 이상 입력해 주세요.", updated.isNotEmpty() && !meetsRules)
         PasswordField("새 비밀번호 확인", confirmation, { confirmation = it }, "위에서 입력한 새 비밀번호와 동일하게 입력해 주세요.", confirmation.isNotEmpty() && updated != confirmation)
-        SaveButton("비밀번호 변경", current.isNotBlank() && meetsRules && updated == confirmation) {
-            current = ""
-            updated = ""
-            confirmation = ""
-            showNotice = true
+        SaveButton("비밀번호 변경", current.isNotBlank() && meetsRules && updated == confirmation, saving) {
+            onChange(current, updated) {
+                current = ""
+                updated = ""
+                confirmation = ""
+                showNotice = true
+            }
         }
     }
 }
@@ -330,10 +403,10 @@ private fun EditorCard(title: String, description: String, modifier: Modifier = 
 }
 
 @Composable
-private fun SaveButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun SaveButton(label: String, enabled: Boolean, saving: Boolean, onClick: () -> Unit) {
     val tablet = AppTheme.formFactor == AppFormFactor.Tablet
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        AppButton(label, onClick, Modifier.widthIn(min = if (tablet) 160.dp else 0.dp), enabled = enabled, fullWidth = !tablet)
+        AppButton(label, onClick, Modifier.widthIn(min = if (tablet) 160.dp else 0.dp), enabled = enabled && !saving, loading = saving, fullWidth = !tablet)
     }
 }
 

@@ -40,6 +40,7 @@ class AuthViewModelTest {
     }
 
     private class FakeUsers(var me: Result<UserProfile>) : UserRepository {
+        override val profile = MutableStateFlow<UserProfile?>(null)
         var meCalls = 0
         val updates = mutableListOf<ProfileUpdate>()
         override suspend fun me() = me.also { meCalls++ }

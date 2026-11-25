@@ -18,3 +18,7 @@ data class ProfileUpdate(
     val careerLevel: String? = null,
     val jobStatus: String? = null,
 )
+
+/** 화면에 보일 이름. 이름이 비어 있으면 이메일 앞부분, 그것도 없으면 빈 문자열. */
+fun UserProfile.shownName(): String =
+    displayName?.takeIf { it.isNotBlank() } ?: email?.substringBefore('@').orEmpty()

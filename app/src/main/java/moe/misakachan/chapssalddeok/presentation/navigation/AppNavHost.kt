@@ -16,13 +16,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalProfileStatus
-import moe.misakachan.chapssalddeok.presentation.account.AccountScreen
+import moe.misakachan.chapssalddeok.presentation.account.AccountRoute
 import moe.misakachan.chapssalddeok.presentation.account.AccountSection
-import moe.misakachan.chapssalddeok.presentation.account.AccountSettingsScreen
-import moe.misakachan.chapssalddeok.presentation.home.HomeScreen
-import moe.misakachan.chapssalddeok.presentation.home.sampleHomeState
-import moe.misakachan.chapssalddeok.presentation.home.HomeResume
-import moe.misakachan.chapssalddeok.presentation.home.HomeCall
+import moe.misakachan.chapssalddeok.presentation.account.SettingsRoute
+import moe.misakachan.chapssalddeok.domain.settings.SettingsRepository
+import moe.misakachan.chapssalddeok.domain.user.UserRepository
+import moe.misakachan.chapssalddeok.domain.user.shownName
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import moe.misakachan.chapssalddeok.presentation.home.HomeRoute
 import moe.misakachan.chapssalddeok.presentation.report.sampleReportState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -114,16 +115,19 @@ fun AppNavHost(initialFrame: String? = null) {
     val navigate: (AppNavDestination) -> Unit = { nav.navigateTo(it) }
     val session: SampleSession = viewModel()
     val auth: AuthRepository = koinInject()
+    val users: UserRepository = koinInject()
+    val settings: SettingsRepository = koinInject()
+    val profile by users.profile.collectAsStateWithLifecycle()
+    val authUser by auth.user.collectAsStateWithLifecycle()
+    val feedbackVisible by settings.feedbackVisible.collectAsStateWithLifecycle()
+    // 서버 프로필이 오기 전에는 Firebase 계정의 이름·이메일로 대신한다.
+    val userName = profile?.shownName()?.takeIf { it.isNotBlank() }
+        ?: (authUser?.displayName?.takeIf { it.isNotBlank() } ?: authUser?.email?.substringBefore('@')).orEmpty()
     // 시작 화면은 로그인 상태로 한 번만 정한다. 이후 로그아웃은 아래 LaunchedEffect가 LOGIN으로 보낸다.
     val startRoute = remember { if (auth.user.value != null) Routes.HOME else Routes.LOGIN }
     LaunchedEffect(auth) {
         var wasSignedIn = auth.user.value != null
         auth.user.collect { user ->
-            // TODO(stage 4): SampleSession을 화면별 ViewModel로 바꾸면 이 임시 연결을 지운다.
-            if (user != null) {
-                (user.displayName?.takeIf { it.isNotBlank() } ?: user.email?.substringBefore('@'))?.let { session.userName = it }
-                user.email?.let { session.profileEmail = it }
-            }
             if (wasSignedIn && user == null) {
                 nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
             }
@@ -131,6 +135,10 @@ fun AppNavHost(initialFrame: String? = null) {
         }
     }
     var setup by session::setup
+    // 면접 설정의 직무는 프로필의 희망 직무에서 시작한다(설정 화면 ViewModel은 이후 단계).
+    LaunchedEffect(profile?.jobRole) {
+        profile?.jobRole?.takeIf { it.isNotBlank() }?.let { setup = setup.copy(jobRole = it) }
+    }
     val sampleResumes = session.resumes
     var upload by rememberSaveable { mutableStateOf(false) }
     var booking by rememberSaveable { mutableStateOf(false) }
@@ -142,7 +150,7 @@ fun AppNavHost(initialFrame: String? = null) {
         LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
         LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
         LocalSampleSchedule provides { navigate(AppNavDestination.Phone) },
-        LocalProfileStatus provides session.jobProfile.status,
+        LocalProfileStatus provides (profile?.jobStatus?.takeIf { it.isNotBlank() } ?: "취업 준비 중"),
     ) {
 
     NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: startRoute) {
@@ -165,7 +173,7 @@ fun AppNavHost(initialFrame: String? = null) {
                     session.resumes = listOf(item) + session.resumes
                     setup = setup.copy(selectedResumeId = item.id, jobRole = role)
                 }
-            }, { navigate(AppNavDestination.Interview) }, userName = session.userName)
+            }, { navigate(AppNavDestination.Interview) }, userName = userName)
         }
         composable("report/loading/{interviewId}") { entry ->
             val id = entry.arguments?.getString("interviewId").orEmpty()
@@ -195,63 +203,37 @@ fun AppNavHost(initialFrame: String? = null) {
         composable(Routes.CONNECTION_CHECK) { ConnectionCheckRoute(onBack = { nav.popBackStack() }) }
         composable(Routes.COMPONENT_GALLERY) { ComponentGalleryScreen(onBack = { nav.popBackStack() }, onDesignStates = { nav.navigate("debug/figma") }) }
         composable(Routes.HOME) {
-            HomeScreen(
-                sampleHomeState.copy(userName = session.userName,
-                    practice = sampleHomeState.practice?.copy(subtitle = session.latestResult.report.meta),
-                    resume = sampleResumes.firstOrNull()?.let { HomeResume(it.fileName, it.createdAt) },
-                    nextCall = session.schedules.firstOrNull()?.let { HomeCall("예약", "", it.scheduledAt, it.jobRole) }),
+            HomeRoute(
                 HomeActions(
                     onStartInterview = { navigate(AppNavDestination.Interview) },
                     onManageResume = { navigate(AppNavDestination.Resume) },
-                    onOpenReport = { nav.navigate(Routes.report(session.latestResult.id)) },
                     onCheckSchedule = { navigate(AppNavDestination.Phone) },
                     onNavigate = navigate,
                 ),
+                onOpenReport = { nav.navigate(Routes.report(it)) }, // 리포트 화면은 이후 단계에서 실제 id를 읽는다.
             )
         }
         AccountSection.entries.forEach { section ->
             composable(section.route()) {
-                AccountScreen(
+                AccountRoute(
                     section = section,
-                    name = session.userName,
-                    email = session.profileEmail,
-                    job = session.jobProfile,
                     onNavigate = navigate,
                     onBack = { nav.popBackStack() },
                     onSection = { nav.openAccountPage(it.route()) },
-                    onSaveBasic = { name, email ->
-                        session.userName = name
-                        session.profileEmail = email
-                        nav.popBackStack()
-                    },
-                    onSaveJob = { job ->
-                        session.jobProfile = job
-                        setup = setup.copy(jobRole = job.role)
-                        nav.popBackStack()
-                    },
-                    onLogout = { auth.signOut() }, // user가 null이 되면 위 LaunchedEffect가 LOGIN으로 이동한다.
                 )
             }
         }
         composable(Routes.ACCOUNT_SETTINGS) {
-            AccountSettingsScreen(
-                name = session.userName,
-                scheduleAlerts = session.notifications,
-                reportAlerts = session.reportNotifications,
-                onScheduleAlerts = { session.notifications = it },
-                onReportAlerts = { session.reportNotifications = it },
-                onNavigate = navigate,
-                onBack = { nav.popBackStack() },
-            )
+            SettingsRoute(name = userName, onNavigate = navigate, onBack = { nav.popBackStack() })
         }
         composable(Routes.RESUMES) {
-            ResumeScreen(ResumeUiState(sampleResumes, session.userName), ResumeActions(
+            ResumeScreen(ResumeUiState(sampleResumes, userName), ResumeActions(
                 onUpload = { if (sampleResumes.size < 5) nav.navigate("resumes/register") },
                 onDelete = { delete = it }, onNavigate = navigate))
         }
         composable(Routes.SETUP) {
             InterviewSetupScreen(
-                state = setup.copy(resumes = sampleResumes, userName = session.userName),
+                state = setup.copy(resumes = sampleResumes, userName = userName),
                 actions = InterviewSetupActions(
                     onSelectResume = { setup = setup.copy(selectedResumeId = it.id, jobRole = it.jobRole.ifBlank { setup.jobRole }) },
                     onJobRoleChange = { setup = setup.copy(jobRole = it) },
@@ -307,7 +289,7 @@ fun AppNavHost(initialFrame: String? = null) {
         composable(Routes.REPORT) { entry ->
             val result = entry.arguments?.getString("interviewId")?.let(session::result)
             if (result != null) {
-                ReportScreen(result.report.copy(userName = session.userName, feedbackVisible = session.feedback), ReportActions(
+                ReportScreen(result.report.copy(userName = userName, feedbackVisible = feedbackVisible), ReportActions(
                     onNavigate = navigate,
                     onRetryQuestion = { question -> session.start(question.prompt); nav.navigate(Routes.ROOM) }))
             } else {
@@ -319,7 +301,7 @@ fun AppNavHost(initialFrame: String? = null) {
         }
         composable(Routes.HISTORY) {
             HistoryScreen(
-                HistoryUiState(session.results.map { it.toHistoryEntry() }, session.userName),
+                HistoryUiState(session.results.map { it.toHistoryEntry() }, userName),
                 HistoryActions(onOpen = { entry ->
                     nav.navigate(Routes.report(entry.sessionId))
                 }, onNavigate = navigate),
@@ -327,7 +309,7 @@ fun AppNavHost(initialFrame: String? = null) {
         }
         composable(Routes.PHONE) {
             PhoneScheduleScreen(
-                PhoneScheduleUiState(session.schedules, session.userName),
+                PhoneScheduleUiState(session.schedules, userName),
                 PhoneScheduleActions(onAdd = { booking = true }, onCancel = { cancel = it }, onNavigate = navigate),
             )
         }

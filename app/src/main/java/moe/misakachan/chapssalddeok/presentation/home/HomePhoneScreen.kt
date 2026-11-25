@@ -68,6 +68,7 @@ fun HomePhoneScreen(state: HomeUiState, actions: HomeActions) {
             AppPageHeader(
                 title = if (state.userName.isBlank()) "찹쌀떡" else "${state.userName}님, 안녕하세요",
             )
+            HomeLoadStatus(state, actions.onRetry)
             AppCard(style = AppCardStyle.Highlight, spacing = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -111,9 +112,9 @@ private fun ResumeSection(resume: HomeResume?, onManage: () -> Unit) {
 @Composable
 private fun PracticeSection(practice: HomePractice?, onOpenReport: () -> Unit) {
     AppCard(spacing = 12.dp) {
-        AppCardHeader("지난 연습", trailing = {
+        AppCardHeader("지난 연습", trailing = if (practice == null) null else ({
             AppButton("리포트", onOpenReport, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
-        })
+        }))
         if (practice == null) {
             EmptyState("첫 연습을 마치면 변화를 보여드려요.", face = MascotFace.SmallSmile)
         } else {
