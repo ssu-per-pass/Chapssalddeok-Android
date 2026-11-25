@@ -12,6 +12,7 @@ import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -30,7 +31,7 @@ class ApiException(val status: Int, val code: String, message: String) : Excepti
 /** 로그인되어 있지 않아 토큰을 만들 수 없을 때. */
 class NotSignedInException : Exception("로그인이 필요합니다")
 
-internal val apiJson = Json { ignoreUnknownKeys = true; classDiscriminator = "type"; encodeDefaults = true }
+internal val apiJson = Json { ignoreUnknownKeys = true; classDiscriminator = "type"; encodeDefaults = true; explicitNulls = false }
 
 /**
  * 서버 REST 호출. 모든 요청에 `Authorization: Bearer <Firebase ID 토큰>`을 붙인다.
@@ -47,11 +48,20 @@ class ServerApi(
 
     suspend fun me(): UserDto = get("/api/v1/me")
 
+    /** 프로필을 고친다. 보낸(null이 아닌) 필드만 바뀌고 빈 문자열은 값을 지운다. */
+    suspend fun updateProfile(request: UpdateProfileRequest): UserDto =
+        client.patch("$root/api/v1/me") {
+            authorize()
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }.parse()
+
     suspend fun listResumes(): List<ResumeSummaryDto> = get("/api/v1/resumes")
 
     suspend fun getResume(id: String): ResumeDetailDto = get("/api/v1/resumes/$id")
 
-    suspend fun uploadResume(fileName: String, pdf: ByteArray): ResumeSummaryDto {
+    /** PDF를 올린다. [jobRole]은 이 이력서로 지원하는 직무(선택, 100자까지). */
+    suspend fun uploadResume(fileName: String, pdf: ByteArray, jobRole: String? = null): ResumeSummaryDto {
         val response = client.submitFormWithBinaryData(
             url = "$root/api/v1/resumes",
             formData = formData {
@@ -62,10 +72,19 @@ class ServerApi(
                         append(HttpHeaders.ContentDisposition, "filename=\"${fileName.replace("\"", "")}\"")
                     },
                 )
+                if (!jobRole.isNullOrBlank()) append("jobRole", jobRole)
             },
         ) { authorize() }
         return response.parse()
     }
+
+    /** 이력서의 지원 직무를 바꾼다. null이면 지운다(서버에는 빈 값으로 보냄). */
+    suspend fun updateResumeJobRole(id: String, jobRole: String?): ResumeSummaryDto =
+        client.patch("$root/api/v1/resumes/$id") {
+            authorize()
+            contentType(ContentType.Application.Json)
+            setBody(UpdateResumeJobRoleRequest(jobRole.orEmpty()))
+        }.parse()
 
     suspend fun deleteResume(id: String) {
         client.delete("$root/api/v1/resumes/$id") { authorize() }.ensureSuccess()

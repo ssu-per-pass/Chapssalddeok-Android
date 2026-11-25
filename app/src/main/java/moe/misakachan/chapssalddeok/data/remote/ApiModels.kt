@@ -12,20 +12,58 @@ import kotlinx.serialization.Serializable
 data class ApiError(val code: String, val message: String)
 
 @Serializable
-data class UserDto(val id: String, val email: String? = null, val displayName: String? = null)
+data class UserDto(
+    val id: String,
+    val email: String? = null,
+    val displayName: String? = null,
+    val jobRole: String? = null,
+    val careerLevel: String? = null,
+    val jobStatus: String? = null,
+)
+
+/** `PATCH /api/v1/me` 본문. null인 필드는 보내지 않아 서버 값이 그대로 남고, 빈 문자열은 값을 지운다. */
+@Serializable
+data class UpdateProfileRequest(
+    val displayName: String? = null,
+    val email: String? = null,
+    val jobRole: String? = null,
+    val careerLevel: String? = null,
+    val jobStatus: String? = null,
+)
 
 @Serializable
-data class ResumeSummaryDto(val id: String, val fileName: String, val textLength: Int, val createdAt: String)
+data class ResumeSummaryDto(val id: String, val fileName: String, val textLength: Int, val createdAt: String, val jobRole: String? = null)
 
 @Serializable
-data class ResumeDetailDto(val id: String, val fileName: String, val textLength: Int, val createdAt: String, val text: String)
+data class ResumeDetailDto(
+    val id: String,
+    val fileName: String,
+    val textLength: Int,
+    val createdAt: String,
+    val text: String,
+    val jobRole: String? = null,
+)
 
+/** `PATCH /api/v1/resumes/{id}` 본문. 빈 값이면 서버가 직무를 지운다. */
+@Serializable
+data class UpdateResumeJobRoleRequest(val jobRole: String)
+
+/**
+ * 면접 생성 본문. [resumeId]는 [questions]를 직접 줄 때만 생략할 수 있다.
+ * null인 필드는 보내지 않아 서버 기본값(질문 5개, 꼬리질문 켬)을 쓴다.
+ */
 @Serializable
 data class CreateInterviewRequest(
-    val resumeId: String,
+    val resumeId: String? = null,
     val jobRole: String? = null,
     val mode: String = InterviewMode.MOCK,
     val scheduleId: String? = null,
+    /** 기본 질문 수 1~7. */
+    val questionCount: Int? = null,
+    /** false면 꼬리질문 없이 다음 기본 질문으로 넘어간다. */
+    val followUp: Boolean? = null,
+    /** 직접 정한 질문 1~7개(각 300자까지). 있으면 질문 생성을 건너뛴다. */
+    val questions: List<String>? = null,
 )
 
 object InterviewMode {
@@ -40,10 +78,27 @@ data class InterviewSessionDto(
     val resumeId: String? = null,
     val jobRole: String? = null,
     val mode: String = InterviewMode.MOCK,
+    val followUp: Boolean = true,
 )
 
 @Serializable
 data class MetricDto(val value: Double, val unit: String? = null)
+
+/** 리포트의 질문별 결과. 꼬리질문은 [depth]가 1~2. 평가가 없으면(`partial`) rating 계열은 null. */
+@Serializable
+data class ReportQuestionDto(
+    val questionId: String,
+    val number: Int,
+    val depth: Int = 0,
+    val question: String,
+    val answer: String? = null,
+    val durationMs: Int? = null,
+    /** `GOOD` / `FAIR` / `NEEDS_WORK`. */
+    val rating: String? = null,
+    val ratingLabel: String? = null,
+    val strength: String? = null,
+    val improvement: String? = null,
+)
 
 @Serializable
 data class ReportDto(
@@ -56,7 +111,10 @@ data class ReportDto(
     val summary: String? = null,
     val strengths: List<String> = emptyList(),
     val improvements: List<String> = emptyList(),
+    /** 다음 면접에서 해 볼 한 가지 목표. 내용 평가가 없으면 null. */
+    val nextGoal: String? = null,
     val contentEvaluated: Boolean = true,
+    val questions: List<ReportQuestionDto> = emptyList(),
     val metrics: Map<String, MetricDto> = emptyMap(),
     val createdAt: String,
 )

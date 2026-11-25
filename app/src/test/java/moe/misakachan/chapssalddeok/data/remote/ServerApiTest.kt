@@ -99,6 +99,88 @@ class ServerApiTest {
     }
 
     @Test
+    fun `update profile patches only the given fields`() = runTest {
+        val api = api { { respond("""{"id":"u1","displayName":"새이름","jobRole":"백엔드","careerLevel":"신입","jobStatus":"구직중"}""", HttpStatusCode.OK, json) } }
+        val user = api.updateProfile(UpdateProfileRequest(displayName = "새이름", jobRole = ""))
+        assertEquals("신입", user.careerLevel)
+        val sent = requests.single()
+        assertEquals(HttpMethod.Patch, sent.method)
+        assertEquals("https://example.test/api/v1/me", sent.url.toString())
+        assertEquals("""{"displayName":"새이름","jobRole":""}""", sent.body.toByteArray().decodeToString())
+    }
+
+    @Test
+    fun `upload resume sends the optional jobRole field`() = runTest {
+        val api = api { { respond("""{"id":"r1","fileName":"a.pdf","textLength":3,"createdAt":"t","jobRole":"백엔드"}""", HttpStatusCode.Created, json) } }
+        val r = api.uploadResume("a.pdf", byteArrayOf(1, 2, 3), jobRole = "백엔드")
+        assertEquals("백엔드", r.jobRole)
+        val body = requests.single().body.toByteArray().decodeToString()
+        assertTrue(body, body.contains("name=jobRole") && body.contains("백엔드"))
+    }
+
+    @Test
+    fun `upload resume omits jobRole when null`() = runTest {
+        val api = api { { respond("""{"id":"r1","fileName":"a.pdf","textLength":3,"createdAt":"t"}""", HttpStatusCode.Created, json) } }
+        api.uploadResume("a.pdf", byteArrayOf(1, 2, 3))
+        val body = requests.single().body.toByteArray().decodeToString()
+        assertTrue(body, !body.contains("jobRole"))
+    }
+
+    @Test
+    fun `update resume job role patches and null clears with empty string`() = runTest {
+        val api = api { { respond("""{"id":"r1","fileName":"a.pdf","textLength":3,"createdAt":"t"}""", HttpStatusCode.OK, json) } }
+        api.updateResumeJobRole("r1", "서버")
+        api.updateResumeJobRole("r1", null)
+        assertEquals(HttpMethod.Patch, requests[0].method)
+        assertEquals("https://example.test/api/v1/resumes/r1", requests[0].url.toString())
+        assertEquals("""{"jobRole":"서버"}""", requests[0].body.toByteArray().decodeToString())
+        assertEquals("""{"jobRole":""}""", requests[1].body.toByteArray().decodeToString())
+    }
+
+    @Test
+    fun `create interview sends count follow up and custom questions`() = runTest {
+        val api = api { { respond("""{"id":"s1","status":"CREATED","mode":"MOCK","followUp":false}""", HttpStatusCode.Created, json) } }
+        val session = api.createInterview(CreateInterviewRequest(questionCount = 3, followUp = false, questions = listOf("자기소개")))
+        assertEquals(false, session.followUp)
+        assertEquals(
+            """{"mode":"MOCK","questionCount":3,"followUp":false,"questions":["자기소개"]}""",
+            requests.single().body.toByteArray().decodeToString(),
+        )
+    }
+
+    @Test
+    fun `create interview omits null options`() = runTest {
+        val api = api { { respond("""{"id":"s1","status":"CREATED"}""", HttpStatusCode.Created, json) } }
+        val session = api.createInterview(CreateInterviewRequest(resumeId = "r1"))
+        assertEquals(true, session.followUp)
+        assertEquals("""{"resumeId":"r1","mode":"MOCK"}""", requests.single().body.toByteArray().decodeToString())
+    }
+
+    @Test
+    fun `report parses next goal and per question results`() = runTest {
+        val api = api {
+            {
+                respond(
+                    """{"id":"x","sessionId":"s1","verdict":"FAIL","verdictLabel":"미역국","overallScore":40,"nextGoal":"수치로 말하기",
+                       "contentEvaluated":true,"questions":[
+                       {"questionId":"q1","number":1,"depth":0,"question":"자기소개","answer":"안녕","durationMs":42000,
+                        "rating":"GOOD","ratingLabel":"좋아요","strength":"명확","improvement":"수치"},
+                       {"questionId":"q2","number":1,"depth":1,"question":"꼬리","answer":null,"durationMs":null,"rating":null}],
+                       "metrics":{},"createdAt":"t"}""",
+                    HttpStatusCode.OK, json,
+                )
+            }
+        }
+        val report = api.getReport("s1")
+        assertEquals("수치로 말하기", report.nextGoal)
+        assertEquals(2, report.questions.size)
+        assertEquals("GOOD", report.questions[0].rating)
+        assertEquals(42000, report.questions[0].durationMs)
+        assertEquals(1, report.questions[1].depth)
+        assertNull(report.questions[1].rating)
+    }
+
+    @Test
     fun `socket events decode by type`() {
         val q = apiJson.decodeFromString(ServerEvent.serializer(), """{"type":"question","questionId":"q","seq":1,"depth":0,"number":1,"total":5,"text":"안녕"}""")
         assertEquals(ServerEvent.Question("q", 1, 0, 1, 5, "안녕"), q)
