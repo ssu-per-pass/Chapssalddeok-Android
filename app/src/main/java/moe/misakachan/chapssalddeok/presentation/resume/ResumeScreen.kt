@@ -88,6 +88,7 @@ fun ResumeScreen(state: ResumeUiState, actions: ResumeActions = ResumeActions())
     }
 }
 
+// 프리뷰·디버그(FigmaStates) 전용 예시 데이터. 운영 경로에서는 쓰지 않는다.
 internal val sampleResumeState = ResumeUiState(
     resumes = listOf(
         ResumeItem("1", "김건우_안드로이드_이력서.pdf", "10.24 등록"),

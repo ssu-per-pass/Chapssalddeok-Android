@@ -12,8 +12,8 @@ import moe.misakachan.chapssalddeok.presentation.report.ReportPhase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenSettings
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenProfile
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalProfileStatus
 import moe.misakachan.chapssalddeok.presentation.account.AccountRoute
 import moe.misakachan.chapssalddeok.presentation.account.AccountSection
@@ -47,7 +47,7 @@ import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckRoute
 import moe.misakachan.chapssalddeok.presentation.history.HistoryActions
 import moe.misakachan.chapssalddeok.presentation.history.HistoryRoute
 import moe.misakachan.chapssalddeok.presentation.home.HomeActions
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSchedule
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenSchedule
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomActions
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomScreen
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomUiState
@@ -165,9 +165,9 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
         }
     }
     CompositionLocalProvider(
-        LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
-        LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
-        LocalSampleSchedule provides { navigate(AppNavDestination.Phone) },
+        LocalOpenSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
+        LocalOpenProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
+        LocalOpenSchedule provides { navigate(AppNavDestination.Phone) },
         LocalProfileStatus provides (profile?.jobStatus?.takeIf { it.isNotBlank() } ?: "취업 준비 중"),
     ) {
 

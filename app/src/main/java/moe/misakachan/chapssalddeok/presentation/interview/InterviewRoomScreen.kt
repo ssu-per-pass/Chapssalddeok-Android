@@ -86,6 +86,7 @@ internal fun InterviewRoomUiState.speakerLabel(): String? = when (phase) {
     else -> "AI 면접관"
 }
 
+// 프리뷰·디버그(FigmaStates) 전용 예시 데이터. 운영 경로에서는 쓰지 않는다.
 internal val sampleRoomAsking = InterviewRoomUiState(
     number = 2, total = 5, question = "앱 개발 과정에서 가장 어려웠던 문제는\n무엇이고, 어떻게 해결했나요?",
     phase = RoomPhase.ASKING, category = "프로젝트 경험", hint = "내 이력서의 '면접 리허설' 프로젝트 기반 질문",

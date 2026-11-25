@@ -15,8 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import moe.misakachan.chapssalddeok.presentation.account.ProfileInitial
 import moe.misakachan.chapssalddeok.ui.component.AppLogo
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenProfile
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenSettings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -55,11 +55,11 @@ fun HomePhoneScreen(state: HomeUiState, actions: HomeActions) {
         AppPage {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 AppLogo(Modifier.weight(1f))
-                IconButton(onClick = LocalSampleSettings.current) {
+                IconButton(onClick = LocalOpenSettings.current) {
                     AppIcon(AppIcons.Settings, tint = AppTheme.colors.textSecondary, contentDescription = "설정")
                 }
                 IconButton(
-                    onClick = LocalSampleProfile.current,
+                    onClick = LocalOpenProfile.current,
                     modifier = Modifier.semantics { contentDescription = "마이페이지" },
                 ) {
                     ProfileInitial(state.userName, 36.dp)

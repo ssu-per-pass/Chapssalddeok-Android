@@ -147,7 +147,7 @@ internal fun AccountSettingsScreen(
 ) {
     var document by rememberSaveable { mutableStateOf<String?>(null) }
     document?.let { title ->
-        AccountNotice(title, "현재 앱은 샘플 데이터를 사용합니다. 정식 문서는 서비스 출시 시 제공됩니다.") {
+        AccountNotice(title, "정식 문서는 서비스 출시 시 제공됩니다.") {
             document = null
         }
     }

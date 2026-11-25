@@ -119,6 +119,7 @@ internal fun HistoryEntryCard(entry: HistoryEntry, onOpen: () -> Unit, modifier:
     }
 }
 
+// 프리뷰·디버그(FigmaStates) 전용 예시 데이터. 운영 경로에서는 쓰지 않는다.
 internal val sampleHistoryState = HistoryUiState(
     listOf(
         HistoryEntry("1", "2026-10-25", "안드로이드 개발", 77, true),

@@ -1,6 +1,6 @@
 package moe.misakachan.chapssalddeok.presentation.home
 
-/** 미리보기용 예시 상태. 화면 모양을 확인할 때만 쓴다. */
+/** 프리뷰·디버그(FigmaStates) 전용 예시 상태. 운영 경로에서는 쓰지 않는다. */
 internal val sampleHomeState = HomeUiState(
     userName = "건우",
     resume = HomeResume(

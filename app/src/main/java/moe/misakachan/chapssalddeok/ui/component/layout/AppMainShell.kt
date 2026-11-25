@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 fun ColumnScope.StandardSidebarFooter(
     userName: String,
     status: String = LocalProfileStatus.current,
-    onSchedule: () -> Unit = LocalSampleSchedule.current,
+    onSchedule: () -> Unit = LocalOpenSchedule.current,
     profileSelected: Boolean = false,
     settingsSelected: Boolean = false,
 ) {
@@ -23,11 +23,11 @@ fun ColumnScope.StandardSidebarFooter(
         actionLabel = "캘린더 확인하기",
         onAction = onSchedule,
     )
-    AppSidebarItem("설정", moe.misakachan.chapssalddeok.ui.component.AppIcons.Settings, settingsSelected, LocalSampleSettings.current)
+    AppSidebarItem("설정", moe.misakachan.chapssalddeok.ui.component.AppIcons.Settings, settingsSelected, LocalOpenSettings.current)
     AppProfileCard(
         name = userName.ifBlank { "나" },
         status = status,
         selected = profileSelected,
-        onClick = LocalSampleProfile.current,
+        onClick = LocalOpenProfile.current,
     )
 }

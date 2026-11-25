@@ -155,7 +155,7 @@ fun TabletNavigationShell(
     content: @Composable () -> Unit,
 ) {
     Row(modifier.fillMaxSize().background(AppTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
-        AppSidebar(selected, onSelect, onSettings = onSettings ?: LocalSampleSettings.current, footer = sidebarFooter)
+        AppSidebar(selected, onSelect, onSettings = onSettings ?: LocalOpenSettings.current, footer = sidebarFooter)
         Box(Modifier.weight(1f).fillMaxHeight()) { content() }
     }
 }

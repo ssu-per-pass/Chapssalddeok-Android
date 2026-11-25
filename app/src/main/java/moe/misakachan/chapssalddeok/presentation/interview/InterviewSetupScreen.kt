@@ -82,6 +82,7 @@ fun InterviewSetupScreen(state: InterviewSetupUiState, actions: InterviewSetupAc
 internal fun ResumeItem.toDropdownOption() =
     AppDropdownOption(id, fileName.removeSuffix(".pdf"), "$fileName · $createdAt", AppIcons.Document)
 
+// 프리뷰·디버그(FigmaStates) 전용 예시 데이터. 운영 경로에서는 쓰지 않는다.
 internal val sampleSetupState = InterviewSetupUiState(
     resumes = listOf(
         ResumeItem("1", "김건우_안드로이드_이력서.pdf", "10.24 등록"),
