@@ -52,6 +52,7 @@ internal fun authError(code: String, cause: Throwable? = null): AppError {
         "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL", "ERROR_USER_NOT_FOUND" -> "이메일 또는 비밀번호가 올바르지 않아요."
         "ERROR_EMAIL_ALREADY_IN_USE" -> "이미 가입된 이메일이에요."
         "ERROR_WEAK_PASSWORD" -> "비밀번호는 6자 이상으로 정해 주세요."
+        "ERROR_OPERATION_NOT_ALLOWED" -> "이 로그인 방법은 아직 사용할 수 없어요. 다른 방법으로 시도해 주세요."
         "ERROR_USER_DISABLED" -> "사용이 중지된 계정이에요."
         "ERROR_TOO_MANY_REQUESTS" -> "시도가 너무 많아요. 잠시 후 다시 시도해 주세요."
         "ERROR_REQUIRES_RECENT_LOGIN", "ERROR_USER_TOKEN_EXPIRED" -> "보안을 위해 다시 로그인해 주세요."

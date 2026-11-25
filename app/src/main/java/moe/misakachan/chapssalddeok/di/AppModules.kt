@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import moe.misakachan.chapssalddeok.BuildConfig
 import moe.misakachan.chapssalddeok.data.auth.FirebaseAuthRepository
+import moe.misakachan.chapssalddeok.presentation.login.AuthViewModel
 import moe.misakachan.chapssalddeok.data.auth.FirebaseTokenProvider
 import moe.misakachan.chapssalddeok.data.auth.GoogleSignIn
 import moe.misakachan.chapssalddeok.data.home.LocalWelcomeRepository
@@ -51,4 +52,5 @@ val appModules = listOf(
     module { single<WelcomeRepository> { LocalWelcomeRepository(get()) } },
     module { viewModel { HomeViewModel(get()) } },
     module { viewModel { ConnectionCheckViewModel(get(), get(), get()) } },
+    module { viewModel { AuthViewModel(get(), get()) } },
 )

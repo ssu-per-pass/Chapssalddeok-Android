@@ -49,7 +49,9 @@ import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupScreen
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupUiState
 import moe.misakachan.chapssalddeok.presentation.interview.RoomPhase
 import moe.misakachan.chapssalddeok.presentation.login.LoginActions
-import moe.misakachan.chapssalddeok.presentation.login.LoginScreen
+import moe.misakachan.chapssalddeok.presentation.login.LoginRoute
+import moe.misakachan.chapssalddeok.domain.auth.AuthRepository
+import org.koin.compose.koinInject
 import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleActions
 import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleItem
 import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleScreen
@@ -111,6 +113,23 @@ fun AppNavHost(initialFrame: String? = null) {
     val nav = rememberNavController()
     val navigate: (AppNavDestination) -> Unit = { nav.navigateTo(it) }
     val session: SampleSession = viewModel()
+    val auth: AuthRepository = koinInject()
+    // 시작 화면은 로그인 상태로 한 번만 정한다. 이후 로그아웃은 아래 LaunchedEffect가 LOGIN으로 보낸다.
+    val startRoute = remember { if (auth.user.value != null) Routes.HOME else Routes.LOGIN }
+    LaunchedEffect(auth) {
+        var wasSignedIn = auth.user.value != null
+        auth.user.collect { user ->
+            // TODO(stage 4): SampleSession을 화면별 ViewModel로 바꾸면 이 임시 연결을 지운다.
+            if (user != null) {
+                (user.displayName?.takeIf { it.isNotBlank() } ?: user.email?.substringBefore('@'))?.let { session.userName = it }
+                user.email?.let { session.profileEmail = it }
+            }
+            if (wasSignedIn && user == null) {
+                nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
+            }
+            wasSignedIn = user != null
+        }
+    }
     var setup by session::setup
     val sampleResumes = session.resumes
     var upload by rememberSaveable { mutableStateOf(false) }
@@ -126,7 +145,7 @@ fun AppNavHost(initialFrame: String? = null) {
         LocalProfileStatus provides session.jobProfile.status,
     ) {
 
-    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: Routes.LOGIN) {
+    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: startRoute) {
         composable("debug/figma") { FigmaStatesScreen({ nav.navigate("debug/frame/$it") }, { nav.popBackStack() }) }
         composable("debug/frame/{nodeId}") { entry ->
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
@@ -165,13 +184,12 @@ fun AppNavHost(initialFrame: String? = null) {
             }
         }
         composable(Routes.LOGIN) {
-            LoginScreen(
+            LoginRoute(
                 LoginActions(
-                    onLogin = { nav.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } } },
-                    onSignup = { session.userName = it },
                     onConnectionCheck = { nav.navigate(Routes.CONNECTION_CHECK) },
                     onComponentGallery = { nav.navigate(Routes.COMPONENT_GALLERY) },
                 ),
+                onSignedIn = { nav.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } } },
             )
         }
         composable(Routes.CONNECTION_CHECK) { ConnectionCheckRoute(onBack = { nav.popBackStack() }) }
@@ -211,9 +229,7 @@ fun AppNavHost(initialFrame: String? = null) {
                         setup = setup.copy(jobRole = job.role)
                         nav.popBackStack()
                     },
-                    onLogout = {
-                        nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
-                    },
+                    onLogout = { auth.signOut() }, // user가 null이 되면 위 LaunchedEffect가 LOGIN으로 이동한다.
                 )
             }
         }

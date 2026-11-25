@@ -22,7 +22,7 @@ import moe.misakachan.chapssalddeok.ui.theme.*
 
 enum class AuthStage { Welcome, Login, Signup }
 
-/** Figma B01/B02/B03; account inputs are demo-only and never sent to a server. */
+/** Figma B01/B02/B03. 이메일·비밀번호와 Google 로그인은 [LoginActions]로 넘겨 Firebase 인증에 쓴다. */
 @Composable
 fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.Welcome) {
     var stage by rememberSaveable { mutableStateOf(initialStage) }
@@ -30,14 +30,14 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var consent by rememberSaveable { mutableStateOf(false) }
-    var signedUp by rememberSaveable { mutableStateOf(false) }
     var showTerms by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
-    LaunchedEffect(stage) { scroll.scrollTo(0) }
+    LaunchedEffect(stage) { scroll.scrollTo(0); actions.onClearError() }
+    val busy = actions.auth.busy
     if (showTerms) androidx.compose.material3.AlertDialog(
         onDismissRequest = { showTerms = false },
-        title = { Text("샘플 이용 및 개인정보 안내") },
-        text = { Text("이 화면은 면접 앱 시연용입니다. 입력한 이름은 현재 앱 세션에 표시되며 이메일과 비밀번호는 서버로 전송되지 않습니다. 실제 서비스 약관은 정식 인증 도입 시 제공됩니다.") },
+        title = { Text("이용 및 개인정보 안내") },
+        text = { Text("가입 시 입력한 이름과 이메일은 계정을 만들고 면접 기록을 내 계정에 저장하는 데 사용해요. 비밀번호는 인증 서비스(Firebase)에서만 안전하게 보관하며 서비스 서버에는 저장하지 않아요.") },
         confirmButton = { AppButton("닫기", { showTerms = false }) },
     )
     val tablet = AppTheme.formFactor == AppFormFactor.Tablet
@@ -78,21 +78,24 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
                 loginSteps.forEach { LoginStepRow(it) }
                 AppButton("로그인하고 시작하기", { stage = AuthStage.Login })
                 AppButton("회원가입", { stage = AuthStage.Signup }, variant = AppButtonVariant.Secondary)
+                AuthError(actions.auth.error)
+                AppButton("Google로 계속하기", actions.onGoogle, variant = AppButtonVariant.Soft, enabled = !busy, loading = busy)
             } else {
-                if (signedUp) AppInfoBanner("샘플 가입이 완료됐어요. 로그인해보세요.", tone = AppTone.Success)
-                if (stage == AuthStage.Signup) AppTextField(name, { name = it }, label = "이름", placeholder = "이름을 입력해주세요")
-                AppTextField(email, { email = it }, label = "이메일", placeholder = "이메일 주소를 입력해주세요")
-                AppTextField(password, { password = it }, label = "비밀번호", placeholder = "비밀번호를 입력해주세요",
+                if (stage == AuthStage.Signup) AppTextField(name, { name = it }, label = "이름", placeholder = "이름을 입력해주세요", enabled = !busy)
+                AppTextField(email, { email = it }, label = "이메일", placeholder = "이메일 주소를 입력해주세요", enabled = !busy)
+                AppTextField(password, { password = it }, label = "비밀번호", placeholder = "비밀번호를 입력해주세요", enabled = !busy,
                     visualTransformation = PasswordVisualTransformation())
-                if (!tablet && stage == AuthStage.Signup) AppButton("샘플 이용 및 개인정보 안내 보기", { showTerms = true }, variant = AppButtonVariant.Text)
+                if (!tablet && stage == AuthStage.Signup) AppButton("이용 및 개인정보 안내 보기", { showTerms = true }, variant = AppButtonVariant.Text)
                 if (stage == AuthStage.Signup) AppCheckboxRow("[필수] 이용약관 및 개인정보 수집·이용에 동의해요.", consent, { consent = it },
-                    description = "샘플 동의 상태입니다. 입력 정보는 서버로 전송하지 않아요.")
+                    description = "계정 생성과 면접 기록 저장을 위해 이름과 이메일을 사용해요.")
+                AuthError(actions.auth.error)
                 AppButton(if (stage == AuthStage.Signup) "동의하고 회원가입" else "로그인", {
-                    if (stage == AuthStage.Signup) { actions.onSignup(name); signedUp = true; password = ""; stage = AuthStage.Login }
-                    else actions.onLogin()
-                }, enabled = email.contains("@") && password.length >= 6 && (stage != AuthStage.Signup || name.isNotBlank() && consent))
+                    if (stage == AuthStage.Signup) actions.onEmailSignup(name, email, password, consent)
+                    else actions.onEmailLogin(email, password)
+                }, enabled = !busy, loading = busy)
+                if (stage == AuthStage.Login) AppButton("Google로 계속하기", actions.onGoogle, variant = AppButtonVariant.Soft, enabled = !busy)
                 AppButton(if (stage == AuthStage.Signup) "이미 계정이 있나요? 로그인" else "아직 계정이 없나요? 회원가입",
-                    { stage = if (stage == AuthStage.Signup) AuthStage.Login else AuthStage.Signup }, variant = AppButtonVariant.Text)
+                    { stage = if (stage == AuthStage.Signup) AuthStage.Login else AuthStage.Signup }, variant = AppButtonVariant.Text, enabled = !busy)
             }
         }
     }
@@ -138,4 +141,10 @@ private fun PhoneWelcomeScreen(onLogin: () -> Unit) {
             modifier = Modifier.padding(vertical = 12.dp),
         )
     }
+}
+
+/** 로그인·가입 실패 안내(서버/Firebase 오류 메시지 그대로). */
+@Composable
+private fun AuthError(message: String?) {
+    if (message != null) Text(message, style = AppTheme.typography.bodySmall, color = AppTheme.colors.error)
 }
