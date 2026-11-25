@@ -3,14 +3,26 @@ package moe.misakachan.chapssalddeok.di
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import moe.misakachan.chapssalddeok.BuildConfig
+import moe.misakachan.chapssalddeok.data.auth.FirebaseAuthRepository
 import moe.misakachan.chapssalddeok.data.auth.FirebaseTokenProvider
 import moe.misakachan.chapssalddeok.data.auth.GoogleSignIn
 import moe.misakachan.chapssalddeok.data.home.LocalWelcomeRepository
+import moe.misakachan.chapssalddeok.data.interview.RemoteInterviewRepository
+import moe.misakachan.chapssalddeok.data.phone.RemotePhoneScheduleRepository
 import moe.misakachan.chapssalddeok.data.remote.InterviewSocketClient
 import moe.misakachan.chapssalddeok.data.remote.ServerApi
 import moe.misakachan.chapssalddeok.data.remote.withAppPlugins
+import moe.misakachan.chapssalddeok.data.report.RemoteReportRepository
+import moe.misakachan.chapssalddeok.data.resume.RemoteResumeRepository
+import moe.misakachan.chapssalddeok.data.user.RemoteUserRepository
+import moe.misakachan.chapssalddeok.domain.auth.AuthRepository
 import moe.misakachan.chapssalddeok.domain.auth.TokenProvider
 import moe.misakachan.chapssalddeok.domain.home.WelcomeRepository
+import moe.misakachan.chapssalddeok.domain.interview.InterviewRepository
+import moe.misakachan.chapssalddeok.domain.phone.PhoneScheduleRepository
+import moe.misakachan.chapssalddeok.domain.report.ReportRepository
+import moe.misakachan.chapssalddeok.domain.resume.ResumeRepository
+import moe.misakachan.chapssalddeok.domain.user.UserRepository
 import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckViewModel
 import moe.misakachan.chapssalddeok.presentation.home.HomeViewModel
 import org.koin.core.module.dsl.viewModel
@@ -24,8 +36,18 @@ private val networkModule = module {
     single { InterviewSocketClient(get(), BuildConfig.API_BASE_URL, get()) }
 }
 
+private val repositoryModule = module {
+    single<AuthRepository> { FirebaseAuthRepository(google = get()) }
+    single<UserRepository> { RemoteUserRepository(get()) }
+    single<ResumeRepository> { RemoteResumeRepository(get()) }
+    single<InterviewRepository> { RemoteInterviewRepository(get(), get()) }
+    single<ReportRepository> { RemoteReportRepository(get()) }
+    single<PhoneScheduleRepository> { RemotePhoneScheduleRepository(get()) }
+}
+
 val appModules = listOf(
     networkModule,
+    repositoryModule,
     module { single<WelcomeRepository> { LocalWelcomeRepository(get()) } },
     module { viewModel { HomeViewModel(get()) } },
     module { viewModel { ConnectionCheckViewModel(get(), get(), get()) } },
