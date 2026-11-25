@@ -24,7 +24,6 @@ import moe.misakachan.chapssalddeok.domain.user.UserRepository
 import moe.misakachan.chapssalddeok.domain.user.shownName
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.misakachan.chapssalddeok.presentation.home.HomeRoute
-import moe.misakachan.chapssalddeok.presentation.report.sampleReportState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,9 +46,7 @@ import moe.misakachan.chapssalddeok.presentation.interview.InterviewStarter
 import moe.misakachan.chapssalddeok.presentation.debug.ComponentGalleryScreen
 import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckRoute
 import moe.misakachan.chapssalddeok.presentation.history.HistoryActions
-import moe.misakachan.chapssalddeok.presentation.history.HistoryEntry
-import moe.misakachan.chapssalddeok.presentation.history.HistoryScreen
-import moe.misakachan.chapssalddeok.presentation.history.HistoryUiState
+import moe.misakachan.chapssalddeok.presentation.history.HistoryRoute
 import moe.misakachan.chapssalddeok.presentation.home.HomeActions
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSchedule
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomActions
@@ -68,7 +65,7 @@ import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleItem
 import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleScreen
 import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleUiState
 import moe.misakachan.chapssalddeok.presentation.report.ReportActions
-import moe.misakachan.chapssalddeok.presentation.report.ReportScreen
+import moe.misakachan.chapssalddeok.presentation.report.ReportRoute
 import moe.misakachan.chapssalddeok.presentation.report.ReportUiState
 import moe.misakachan.chapssalddeok.presentation.resume.ResumeRoute
 import moe.misakachan.chapssalddeok.presentation.resume.ResumeViewModel
@@ -174,7 +171,7 @@ fun AppNavHost(initialFrame: String? = null) {
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
                 onExit = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) },
                 onStart = { nav.navigate(Routes.SETUP) },
-                onReport = { nav.navigate(Routes.report(session.latestResult.id)) })
+                onReport = { nav.navigate(Routes.HISTORY) })
         }
         composable("resumes/register") {
             ResumeRegistrationRoute(
@@ -184,21 +181,9 @@ fun AppNavHost(initialFrame: String? = null) {
                 onFinish = { _, _ -> navigate(AppNavDestination.Interview) },
             )
         }
+        // 면접이 끝나면 이 경로로 온다. 리포트가 만들어지는 동안 같은 화면이 로딩을 보여 주므로 REPORT와 같은 화면이다.
         composable("report/loading/{interviewId}") { entry ->
-            val id = entry.arguments?.getString("interviewId").orEmpty()
-            val result = session.result(id)
-            if (result == null) {
-                moe.misakachan.chapssalddeok.ui.component.AppScaffold("리포트를 열 수 없어요", onBack = { nav.popBackStack() }) {
-                    Text("현재 샘플 세션에 이 면접 결과가 없어요.")
-                    AppButton("면접 기록으로", { navigate(AppNavDestination.History) })
-                }
-            } else {
-                ReportScreen(result.report.copy(phase = ReportPhase.Loading, loadingSkeleton = true), ReportActions(onNavigate = navigate))
-                LaunchedEffect(id) {
-                    delay(1800)
-                    nav.navigate(Routes.report(id)) { popUpTo("report/loading/{interviewId}") { inclusive = true } }
-                }
-            }
+            ReportRoute(entry.arguments?.getString("interviewId").orEmpty(), userName, ReportActions(onNavigate = navigate, onRetryQuestion = { retryQuestion(it.prompt) }))
         }
         composable(Routes.LOGIN) {
             LoginRoute(
@@ -219,7 +204,7 @@ fun AppNavHost(initialFrame: String? = null) {
                     onCheckSchedule = { navigate(AppNavDestination.Phone) },
                     onNavigate = navigate,
                 ),
-                onOpenReport = { nav.navigate(Routes.report(it)) }, // 리포트 화면은 이후 단계에서 실제 id를 읽는다.
+                onOpenReport = { nav.navigate(Routes.report(it)) },
             )
         }
         AccountSection.entries.forEach { section ->
@@ -250,31 +235,15 @@ fun AppNavHost(initialFrame: String? = null) {
         composable(Routes.ROOM, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
             InterviewRoomRoute(
                 sessionId = entry.arguments?.getString("sessionId").orEmpty(),
-                // 리포트 화면은 다음 단계에서 실제 세션 id를 읽는다.
                 onViewReport = { id -> nav.navigate("report/loading/$id") { popUpTo(Routes.ROOM) { inclusive = true } } },
                 onExit = { navigate(AppNavDestination.Home) },
             )
         }
         composable(Routes.REPORT) { entry ->
-            val result = entry.arguments?.getString("interviewId")?.let(session::result)
-            if (result != null) {
-                ReportScreen(result.report.copy(userName = userName, feedbackVisible = feedbackVisible), ReportActions(
-                    onNavigate = navigate,
-                    onRetryQuestion = { question -> retryQuestion(question.prompt) }))
-            } else {
-                androidx.compose.foundation.layout.Column {
-                    androidx.compose.material3.Text("이 샘플 리포트를 찾을 수 없어요.")
-                    moe.misakachan.chapssalddeok.ui.component.AppButton("홈으로", { navigate(AppNavDestination.Home) })
-                }
-            }
+            ReportRoute(entry.arguments?.getString("interviewId").orEmpty(), userName, ReportActions(onNavigate = navigate, onRetryQuestion = { retryQuestion(it.prompt) }))
         }
         composable(Routes.HISTORY) {
-            HistoryScreen(
-                HistoryUiState(session.results.map { it.toHistoryEntry() }, userName),
-                HistoryActions(onOpen = { entry ->
-                    nav.navigate(Routes.report(entry.sessionId))
-                }, onNavigate = navigate),
-            )
+            HistoryRoute(userName, HistoryActions(onNavigate = navigate), onOpenReport = { nav.navigate(Routes.report(it)) })
         }
         composable(Routes.PHONE) {
             PhoneScheduleScreen(

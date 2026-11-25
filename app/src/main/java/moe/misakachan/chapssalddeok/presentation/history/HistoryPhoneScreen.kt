@@ -27,12 +27,15 @@ fun HistoryPhoneScreen(state: HistoryUiState, actions: HistoryActions) {
         AppPage {
             var showChart by rememberSaveable { mutableStateOf(false) }
             AppPageHeader(title = "면접 기록")
-            if (state.entries.isEmpty()) {
+            if (state.entries.isEmpty() && (state.loading || state.error != null)) {
+                HistoryLoadStatus(state, actions.onRetry)
+            } else if (state.entries.isEmpty()) {
                 AppCard {
                     EmptyState("아직 면접 기록이 없어요.")
                     AppButton("첫 면접 시작", { actions.onNavigate(AppNavDestination.Interview) })
                 }
             } else {
+                HistoryLoadStatus(state, actions.onRetry)
                 AppButton(if (showChart) "점수 추이 접기" else "점수 추이 보기", { showChart = !showChart }, variant = AppButtonVariant.Secondary)
                 if (showChart) AppCard(spacing = 16.dp) {
                     AppCardHeader("점수 추이")

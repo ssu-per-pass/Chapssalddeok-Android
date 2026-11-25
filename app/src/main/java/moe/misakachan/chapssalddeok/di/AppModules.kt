@@ -41,6 +41,8 @@ import moe.misakachan.chapssalddeok.presentation.interview.AudioRecorder
 import moe.misakachan.chapssalddeok.presentation.interview.CameraAvailability
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewLaunchConfigs
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomViewModel
+import moe.misakachan.chapssalddeok.presentation.history.HistoryViewModel
+import moe.misakachan.chapssalddeok.presentation.report.ReportViewModel
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupViewModel
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewStarter
 import moe.misakachan.chapssalddeok.presentation.interview.Speaker
@@ -77,6 +79,8 @@ private val interviewModule = module {
     factory<Speaker> { AndroidSpeaker(androidContext()) }
     viewModel { InterviewSetupViewModel(get(), get(), get(), get()) }
     viewModel { (sessionId: String) -> InterviewRoomViewModel(sessionId, get(), get(), get(), get()) }
+    viewModel { (sessionId: String) -> ReportViewModel(sessionId, get(), get(), get(), get()) }
+    viewModel { HistoryViewModel(get(), get()) }
 }
 
 val appModules = listOf(
