@@ -37,15 +37,25 @@ import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 fun AppPage(
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
+    scrollKey: Any? = null,
+    pageScrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dimens = AppTheme.dimens
+    val scrollState = pageScrollState
+    val previousScrollKey = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(scrollKey) }
+    androidx.compose.runtime.LaunchedEffect(scrollKey) {
+        if (previousScrollKey.value != scrollKey) {
+            scrollState.scrollTo(0)
+            previousScrollKey.value = scrollKey
+        }
+    }
     Box(modifier.fillMaxSize().background(AppTheme.colors.background), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
-                .widthIn(max = dimens.contentMaxWidth)
+                .widthIn(max = if (dimens.contentMaxWidth == androidx.compose.ui.unit.Dp.Unspecified) dimens.contentMaxWidth else dimens.contentMaxWidth + dimens.pagePadding * 2)
                 .fillMaxWidth()
-                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
                 .padding(horizontal = dimens.pagePadding, vertical = dimens.pagePadding),
             verticalArrangement = Arrangement.spacedBy(dimens.sectionGap),
             content = content,

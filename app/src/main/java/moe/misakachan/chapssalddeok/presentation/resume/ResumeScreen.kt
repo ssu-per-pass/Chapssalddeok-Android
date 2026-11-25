@@ -5,7 +5,7 @@ import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 
-data class ResumeItem(val id: String, val fileName: String, val createdAt: String)
+data class ResumeItem(val id: String, val fileName: String, val createdAt: String, val jobRole: String = "", val extractedText: String = "")
 
 /** 서버 제한: 이력서는 최대 5개, PDF 5MB·20쪽까지. */
 data class ResumeUiState(

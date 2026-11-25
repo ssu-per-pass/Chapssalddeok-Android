@@ -1,6 +1,8 @@
 package moe.misakachan.chapssalddeok.presentation.interview
 
 import androidx.compose.foundation.background
+import androidx.compose.material3.Text
+import moe.misakachan.chapssalddeok.ui.component.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,8 +41,8 @@ fun InterviewRoomPhoneScreen(state: InterviewRoomUiState, actions: InterviewRoom
     ) {
         AppInterviewTopBar(
             title = state.modeLabel,
-            subtitle = "${state.jobRole} · 질문 %02d / %02d".format(state.number, state.total),
-            timerText = state.elapsedText,
+            subtitle = "질문 ${state.number}/${state.total}",
+            timerText = null,
             onExit = actions.onFinish.takeIf { state.phase != RoomPhase.FINISHED },
         )
         Column(
@@ -48,27 +50,47 @@ fun InterviewRoomPhoneScreen(state: InterviewRoomUiState, actions: InterviewRoom
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
-            AppQuestionStage(
-                question = state.question,
+            state.elapsedText?.let { Text("전체 경과 $it", style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary) }
+            if (state.immersive) {
+                when (state.interviewerFace) {
+                    "웃는 찹쌀떡" -> AppMascot(MascotFace.SmileSoft, width = 104.dp)
+                    "차분한 찹쌀떡" -> AppMascot(MascotFace.Calm, width = 104.dp)
+                    else -> AppIllustration(moe.misakachan.chapssalddeok.R.drawable.figma_interviewer, Modifier.width(120.dp))
+                }
+            }
+            if (state.modeLabel != "실전 모드" && state.phase != RoomPhase.FINISHED) AppQuestionStage(
+                question = state.question.replace('\n', ' '),
                 speaker = state.speakerLabel(),
                 category = state.category,
                 hint = state.hint,
                 indicator = {
                     when (state.phase) {
                         RoomPhase.ASKING -> AppWaveform()
-                        RoomPhase.LISTENING -> Unit
-                        else -> AppProgressDots(10, 3)
+                        RoomPhase.READY -> moe.misakachan.chapssalddeok.ui.component.AppButton("질문 다시 듣기", actions.onReplay, variant = moe.misakachan.chapssalddeok.ui.component.AppButtonVariant.Text, fullWidth = false)
+                        RoomPhase.LISTENING -> AppProgressDots(state.total, state.number - 1)
+                        else -> Unit
                     }
                 },
             )
-            state.transcript?.let { AppQuoteBox(it, label = "내 답변") }
+            if (state.modeLabel == "실전 모드" && state.phase == RoomPhase.ASKING) AppWaveform()
+            state.transcript?.takeIf { state.modeLabel != "실전 모드" && state.phase != RoomPhase.FINISHED }?.let { AppQuoteBox(it, label = "내 답변") }
             if (state.cameraOn) {
-                AppCameraPreview(Modifier.width(200.dp), label = "내 화면", status = "카메라 켜짐")
+                AppCameraPreview(Modifier.width(200.dp), label = "내 화면", status = "샘플 미리보기")
             }
         }
         AppInterviewControlBar(
-            statusTitle = control.title,
-            statusDescription = control.description,
+            statusTitle = when {
+                state.phase == RoomPhase.FINISHED && state.endedEarly -> "면접을 일찍 종료했어요"
+                state.phase == RoomPhase.LISTENING && state.pausable -> "답변 녹음 중 · ${state.answerElapsedText}"
+                state.phase == RoomPhase.LISTENING -> "답변 녹음 중"
+                state.phase == RoomPhase.PROCESSING -> "샘플 답변을 정리하고 있어요"
+                else -> control.title
+            },
+            statusDescription = when (state.phase) {
+                RoomPhase.LISTENING -> "샘플 녹음 상태예요. 완료를 누르면 다음 질문으로 이동해요."
+                RoomPhase.ASKING -> "샘플 질문 상태가 끝나면 답변을 시작할 수 있어요."
+                else -> control.description
+            },
             recording = control.recording,
             secondaryLabel = control.secondary,
             onSecondary = actions.onPause,

@@ -21,9 +21,9 @@ import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 
 /** `GET /interviews` 한 줄. 리포트가 없으면 [overallScore]와 [pass]가 null이다. */
-data class HistoryEntry(val sessionId: String, val date: String, val jobRole: String, val overallScore: Int?, val pass: Boolean?)
+data class HistoryEntry(val sessionId: String, val date: String, val jobRole: String, val overallScore: Int?, val pass: Boolean?, val media: String = "영상 면접", val time: String = "오후 7:20", val duration: String = "10분 24초", val questionCount: Int? = null)
 
-data class HistoryUiState(val entries: List<HistoryEntry> = emptyList(), val userName: String = "")
+data class HistoryUiState(val entries: List<HistoryEntry> = emptyList(), val userName: String = "", val filtersExpanded: Boolean = false)
 
 data class HistoryActions(
     val onOpen: (HistoryEntry) -> Unit = {},
@@ -55,7 +55,9 @@ internal fun HistoryEntryCard(entry: HistoryEntry, onOpen: () -> Unit, modifier:
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(entry.date, style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                Text(entry.jobRole, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                Text(entry.jobRole, style = AppTheme.typography.bodySmall, color = AppTheme.colors.textPrimary)
+                Text(listOfNotNull(entry.time, entry.media, entry.questionCount?.let { "${it}문항" }).joinToString(" · "),
+                    style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
             }
             when (entry.pass) {
                 true -> AppBadge("찹쌀떡 · ${entry.overallScore}점", tone = AppTone.Primary, shape = AppBadgeShape.Pill)

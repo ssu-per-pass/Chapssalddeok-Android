@@ -47,8 +47,8 @@ data class AppDimens(
         val Tablet = AppDimens(
             pagePadding = 40.dp,
             sectionGap = 24.dp,
-            cardPadding = 28.dp,
-            cardRadius = 24.dp,
+            cardPadding = 24.dp,
+            cardRadius = 20.dp,
             controlRadius = 12.dp,
             chipRadius = 8.dp,
             buttonHeight = 48.dp,

@@ -15,6 +15,7 @@ data class ReportQuestion(
     val answerQuote: String? = null,
     val strength: String? = null,
     val improvement: String? = null,
+    val prompt: String = title,
 )
 
 /** 서버 리포트 응답(docs/api.md)을 화면용으로 옮긴 모양. 값이 없는 지표는 목록에서 빠진다. */
@@ -31,19 +32,20 @@ data class ReportUiState(
     val questions: List<ReportQuestion> = emptyList(),
     val nextGoal: String? = null,
     val userName: String = "",
+    val phase: ReportPhase = ReportPhase.Summary,
+    val loadingSkeleton: Boolean = false,
+    val feedbackVisible: Boolean = true,
 )
 
 data class ReportActions(
     val onNavigate: (AppNavDestination) -> Unit = {},
+    val onRetryQuestion: (ReportQuestion) -> Unit = {},
 )
 
 /** 화면 종류에 맞는 리포트 화면을 고른다. 태블릿·폰은 파일이 따로이고 같은 상태와 동작을 받는다. */
 @Composable
 fun ReportScreen(state: ReportUiState, actions: ReportActions = ReportActions()) {
-    when (AppTheme.formFactor) {
-        AppFormFactor.Tablet -> ReportTabletScreen(state, actions)
-        AppFormFactor.Phone -> ReportPhoneScreen(state, actions)
-    }
+    ReportExperience(state, actions)
 }
 
 internal val sampleReportState = ReportUiState(
@@ -53,7 +55,7 @@ internal val sampleReportState = ReportUiState(
     strengths = listOf("구체적인 사례를 들어 설명했어요.", "문제 해결을 위한 협업과 테스트 과정을 언급했어요."),
     improvements = listOf("'팀'의 행동에서 한 걸음 더 나아가, 본인이 내린 결정과 결과를 말해보세요."),
     speechMetrics = listOf(
-        "말 속도" to "108어절/분", "간투사" to "7회", "반복 표현" to "9회",
+        "평균 답변 시간" to "1:24분:초", "말 속도" to "108어절/분", "간투사" to "7회", "반복 표현" to "9회",
         "정면 응시" to "76%", "자세 안정" to "84%",
     ),
     ncsScores = listOf("의사소통능력" to 80, "문제해결능력" to 75),
@@ -65,8 +67,11 @@ internal val sampleReportState = ReportUiState(
             answerQuote = "팀원들과 논의해서 구조를 바꿨고, 테스트하면서 문제를 해결했습니다.",
             strength = "문제 해결을 위한 협업과 테스트 과정을 언급했어요.",
             improvement = "'팀'의 행동에서 한 걸음 더 나아가, 본인이 내린 결정과 결과를 말해보세요.",
+            prompt = "앱 개발 과정에서 가장 어려웠던 문제는 무엇이고, 어떻게 해결했나요?",
         ),
         ReportQuestion(3, "팀원과 의견을 조율한 경험", "좋아요", AppTone.Warning),
+        ReportQuestion(4, "기술 선택의 이유", "좋아요", AppTone.Warning),
+        ReportQuestion(5, "입사 후 기여하고 싶은 점", "완벽해요"),
     ),
     nextGoal = "내 결정 → 실행 → 결과로 답하기",
     userName = "건우",

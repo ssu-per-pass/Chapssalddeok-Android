@@ -38,62 +38,7 @@ import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
  */
 @Composable
 fun ReportPhoneScreen(state: ReportUiState, actions: ReportActions) {
-    var selected by remember { mutableIntStateOf(state.questions.indexOfFirst { it.answerQuote != null }.coerceAtLeast(0)) }
-    PhoneNavigationShell(selected = AppNavDestination.History, onSelect = actions.onNavigate) {
-        AppPage {
-            AppPageHeader(
-                title = "한 번의 연습이,\n다음 답변을 바꿔요",
-                eyebrow = "INTERVIEW REPORT",
-                subtitle = state.meta.ifBlank { null },
-            )
-            AppCard(style = AppCardStyle.Highlight, spacing = 12.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    VerdictBadge(state.pass)
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("종합", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-                        Text("${state.overallScore}점", style = AppTheme.typography.headline, color = AppTheme.colors.primary)
-                    }
-                }
-                Text("오늘의 피드백", style = AppTheme.typography.caption, color = AppTheme.colors.primary)
-                Text(state.summary, style = AppTheme.typography.subtitle, color = AppTheme.colors.textPrimary)
-                if (!state.contentEvaluated) {
-                    Text("내용 평가 없이 말하기·태도 점수만으로 만든 리포트예요.", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-                }
-            }
-            // 폰은 지표를 2열로 배치한다
-            state.speechMetrics.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { (label, value) -> AppMetricCard(label, value, Modifier.weight(1f)) }
-                    if (pair.size == 1) Column(Modifier.weight(1f)) {}
-                }
-            }
-            AppCard(spacing = 4.dp) {
-                AppCardHeader("질문별 피드백")
-                state.questions.forEachIndexed { index, q ->
-                    AppQuestionRow(q.number, q.title, q.badge, badgeTone = q.badgeTone, selected = index == selected, onClick = { selected = index })
-                }
-            }
-            val detail = state.questions.getOrNull(selected)
-            AppCard(spacing = 14.dp) {
-                AppCardHeader(detail?.let { "Q%02d. ${it.title}".format(it.number) } ?: "이번 면접 한눈에 보기")
-                detail?.answerQuote?.let { AppQuoteBox(it, label = "내 답변") }
-                val strengths = detail?.strength?.let { listOf(it) } ?: state.strengths
-                val improvements = detail?.improvement?.let { listOf(it) } ?: state.improvements
-                AppFeedbackCard("잘한 점", strengths.joinToString("\n"), Modifier.fillMaxWidth(), tone = AppTone.Success)
-                AppFeedbackCard("보완할 점", improvements.joinToString("\n"), Modifier.fillMaxWidth(), tone = AppTone.Warning)
-                if (state.ncsScores.isNotEmpty()) {
-                    Text("NCS 직업기초능력", style = AppTheme.typography.label, color = AppTheme.colors.textPrimary)
-                    state.ncsScores.forEach { (label, score) -> MetricRow(label, "${score}점") }
-                }
-            }
-            state.nextGoal?.let {
-                AppCard(spacing = 6.dp) {
-                    Text("다음 연습의 목표", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-                    Text(it, style = AppTheme.typography.subtitle, color = AppTheme.colors.primary)
-                }
-            }
-        }
-    }
+    ReportExperience(state, actions)
 }
 
 @PreviewPhone

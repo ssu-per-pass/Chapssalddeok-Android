@@ -43,28 +43,8 @@ import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 fun ResumePhoneScreen(state: ResumeUiState, actions: ResumeActions) {
     PhoneNavigationShell(selected = AppNavDestination.Resume, onSelect = actions.onNavigate) {
         AppPage {
-            AppPageHeader(
-                title = "나를 소개할 이력서를\n등록해보세요",
-                eyebrow = "MY RESUME",
-                subtitle = "내 경험에 맞는 면접 질문을 준비해요.",
-                trailing = { AppBadge("${state.resumes.size}/${ResumeUiState.MAX_RESUMES}") },
-            )
-            val latest = state.resumes.firstOrNull()
-            when {
-                state.error != null -> AppFileDropzone(
-                    "파일을 읽을 수 없어요", state = AppDropzoneState.Error, description = state.error,
-                    actionLabel = "다시 선택", onAction = actions.onUpload,
-                )
-                latest == null -> AppFileDropzone(
-                    "이력서 PDF를 올려주세요", description = "PDF 5MB·20쪽까지, 스캔 이미지는 안 돼요.",
-                    actionLabel = "파일 선택", onAction = actions.onUpload,
-                )
-                else -> AppFileDropzone(
-                    "이력서 업로드 완료", state = AppDropzoneState.Uploaded, description = latest.fileName,
-                    actionLabel = "파일 추가", onAction = actions.onUpload, meta = latest.createdAt,
-                )
-            }
-            AppButton(if (state.uploading) "올리는 중…" else "PDF 이력서 올리기", actions.onUpload, enabled = state.canUpload, loading = state.uploading)
+            AppPageHeader(title = "내 이력서", subtitle = "등록 ${state.resumes.size}/${ResumeUiState.MAX_RESUMES}")
+            state.error?.let { AppInfoBanner(it, tone = AppTone.Error) }
             AppCard(spacing = 12.dp) {
                 AppCardHeader("등록된 이력서")
                 if (state.resumes.isEmpty()) {
@@ -84,6 +64,7 @@ fun ResumePhoneScreen(state: ResumeUiState, actions: ResumeActions) {
                     }
                 }
             }
+            AppButton(if (state.uploading) "등록 중…" else "이력서 추가", actions.onUpload, enabled = state.canUpload, loading = state.uploading)
             AppInfoBanner(
                 "주소·연락처 등 면접에 필요 없는 정보는 가린 뒤 업로드해도 괜찮아요.",
                 title = "필요한 경험만 담아도 충분해요", tone = AppTone.Neutral,

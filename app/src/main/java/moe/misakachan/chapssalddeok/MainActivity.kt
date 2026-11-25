@@ -11,6 +11,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { ChapssalddeokTheme { AppNavHost() } }
+        setContent { ChapssalddeokTheme { AppNavHost(initialFrame = if (BuildConfig.DEBUG) intent.getStringExtra("sample_frame") else null) } }
     }
 }

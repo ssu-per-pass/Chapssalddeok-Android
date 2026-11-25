@@ -83,37 +83,12 @@ fun InterviewSetupTabletScreen(state: InterviewSetupUiState, actions: InterviewS
                         "꼬리질문으로 더 깊게 연습하기", state.followUp, actions.onFollowUpChange,
                         description = "내 답변에 따라 최대 2단계까지 질문이 이어져요.",
                     )
+                    InterviewerOptions(state, actions)
                     if (state.mode == InterviewModeOption.PRACTICE) {
                         AppInfoBanner("연습 모드에서는 질문 글씨, 시간, 일시정지를 사용할 수 있어요.", icon = AppIcons.Mic)
                     }
                 }
-                AppCard(Modifier.weight(1f), spacing = 14.dp) {
-                    AppCardHeader("면접 환경 점검", trailing = {
-                        if (state.environment.cameraError == null && state.environment.cameraReady) AppBadge("준비 완료", tone = AppTone.Success)
-                    })
-                    AppSegmentedTabs(
-                        listOf(AppTabOption(InterviewMedia.VIDEO, "영상 면접", AppIcons.Camera), AppTabOption(InterviewMedia.VOICE, "음성 면접", AppIcons.Mic)),
-                        state.media, actions.onMediaChange,
-                    )
-                    if (state.media == InterviewMedia.VIDEO) {
-                        AppCameraPreview(
-                            guide = true,
-                            message = state.environment.cameraError ?: "얼굴과 어깨가 화면에 보이도록 맞춰주세요",
-                        )
-                        EnvironmentStatus(state.environment.cameraReady, state.environment.cameraError)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppIcon(AppIcons.Mic, tint = AppTheme.colors.primary, size = 20.dp)
-                        Text("마이크 입력 확인", Modifier.weight(1f), style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                        if (state.environment.micDetected) Text("입력 감지됨", style = AppTheme.typography.caption, color = AppTheme.colors.success)
-                    }
-                    AppLevelMeter(state.environment.micLevel)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("짧게 말한 뒤 소리를 확인해보세요.", Modifier.weight(1f), style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-                        AppButton("녹음 테스트", actions.onTestRecording, variant = AppButtonVariant.Secondary, size = AppButtonSize.Small, fullWidth = false)
-                    }
-                    state.environment.notice?.let { AppInfoBanner(it, tone = AppTone.Primary) }
-                }
+                SetupEnvironmentPanel(state, actions, Modifier.weight(1f))
             }
             Row(
                 Modifier
