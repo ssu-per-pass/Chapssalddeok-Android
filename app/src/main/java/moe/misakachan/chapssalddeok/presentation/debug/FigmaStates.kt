@@ -85,8 +85,8 @@ fun FigmaFrameScreen(
             onManageResume = { onNavigate(AppNavDestination.Resume) }, onNavigate = onNavigate,
             onOpenReport = onReport, onCheckSchedule = { onNavigate(AppNavDestination.Phone) }))
         id in resumeIds -> ResumeRegistrationScreen(
-            onNavigate, onExit, { _, _, _ -> }, { onNavigate(AppNavDestination.Interview) },
-            initialStep = when(id) { "197:6240" -> 1; "197:6882" -> 3; "197:7047" -> 2; else -> 0 },
+            sampleRegistrationState(when(id) { "197:6240" -> 1; "197:6882" -> 3; "197:7047" -> 2; else -> 0 }),
+            ResumeRegistrationActions(onExit = onExit, onFinish = { onNavigate(AppNavDestination.Interview) }, onNavigate = onNavigate),
             showSteps = id !in listOf("197:6964", "197:6882"))
         id in setupIds -> {
             var state by remember(id) { mutableStateOf(sampleSetupState.copy(

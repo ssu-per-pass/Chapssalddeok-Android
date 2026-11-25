@@ -7,7 +7,7 @@ import androidx.compose.material3.Text
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.presentation.debug.FigmaStatesScreen
 import moe.misakachan.chapssalddeok.presentation.debug.FigmaFrameScreen
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeRegistrationScreen
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeRegistrationRoute
 import moe.misakachan.chapssalddeok.presentation.report.ReportPhase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -60,10 +60,11 @@ import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleUiState
 import moe.misakachan.chapssalddeok.presentation.report.ReportActions
 import moe.misakachan.chapssalddeok.presentation.report.ReportScreen
 import moe.misakachan.chapssalddeok.presentation.report.ReportUiState
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeActions
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeItem
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeScreen
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeUiState
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeRoute
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import org.koin.androidx.compose.koinViewModel
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 
 object Routes {
@@ -139,13 +140,9 @@ fun AppNavHost(initialFrame: String? = null) {
     LaunchedEffect(profile?.jobRole) {
         profile?.jobRole?.takeIf { it.isNotBlank() }?.let { setup = setup.copy(jobRole = it) }
     }
-    val sampleResumes = session.resumes
-    var upload by rememberSaveable { mutableStateOf(false) }
     var booking by rememberSaveable { mutableStateOf(false) }
     var cancel by remember { mutableStateOf<PhoneScheduleItem?>(null) }
-    var delete by remember { mutableStateOf<ResumeItem?>(null) }
-    SampleDialogs(session, upload, { upload = false }, booking, { booking = false }, cancel, { cancel = null }, delete, { delete = null },
-        onContinue = { nav.navigate(Routes.SETUP) })
+    SampleDialogs(session, booking, { booking = false }, cancel, { cancel = null })
     CompositionLocalProvider(
         LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
         LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
@@ -159,21 +156,21 @@ fun AppNavHost(initialFrame: String? = null) {
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
                 onExit = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) },
                 onStart = { state ->
-                    session.setup = state.copy(resumes = session.resumes,
-                        selectedResumeId = session.resumes.firstOrNull { it.id == state.selectedResumeId }?.id ?: session.resumes.firstOrNull()?.id)
+                    session.setup = state
                     session.start()
                     nav.navigate(Routes.ROOM)
                 },
                 onReport = { nav.navigate(Routes.report(session.latestResult.id)) })
         }
         composable("resumes/register") {
-            ResumeRegistrationScreen(navigate, { nav.popBackStack() }, { name, role, summary ->
-                if (session.resumes.size < 5) {
-                    val item = ResumeItem(java.util.UUID.randomUUID().toString(), "$name.pdf", java.time.LocalDate.now().toString(), jobRole = role, extractedText = summary)
-                    session.resumes = listOf(item) + session.resumes
-                    setup = setup.copy(selectedResumeId = item.id, jobRole = role)
-                }
-            }, { navigate(AppNavDestination.Interview) }, userName = userName)
+            ResumeRegistrationRoute(
+                onNavigate = navigate,
+                onBack = { nav.popBackStack() },
+                onFinish = { resumeId, role ->
+                    setup = setup.copy(selectedResumeId = resumeId, jobRole = role.ifBlank { setup.jobRole })
+                    navigate(AppNavDestination.Interview)
+                },
+            )
         }
         composable("report/loading/{interviewId}") { entry ->
             val id = entry.arguments?.getString("interviewId").orEmpty()
@@ -227,13 +224,23 @@ fun AppNavHost(initialFrame: String? = null) {
             SettingsRoute(name = userName, onNavigate = navigate, onBack = { nav.popBackStack() })
         }
         composable(Routes.RESUMES) {
-            ResumeScreen(ResumeUiState(sampleResumes, userName), ResumeActions(
-                onUpload = { if (sampleResumes.size < 5) nav.navigate("resumes/register") },
-                onDelete = { delete = it }, onNavigate = navigate))
+            ResumeRoute(onRegister = { nav.navigate("resumes/register") }, onNavigate = navigate)
         }
         composable(Routes.SETUP) {
+            // 면접 설정의 이력서 목록은 서버에서 온다(나머지 설정은 다음 단계 전까지 샘플).
+            val resumeModel: ResumeViewModel = koinViewModel()
+            val resumeState by resumeModel.uiState.collectAsStateWithLifecycle()
+            val resumeList = resumeState.resumes
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeModel.refresh() }
+            // 고른 이력서가 목록에 없으면(삭제 등) 가장 최근 이력서로 바꾼다.
+            LaunchedEffect(resumeList) {
+                val first = resumeList.firstOrNull()
+                if (first != null && resumeList.none { it.id == setup.selectedResumeId }) {
+                    setup = setup.copy(selectedResumeId = first.id, jobRole = first.jobRole.ifBlank { setup.jobRole })
+                }
+            }
             InterviewSetupScreen(
-                state = setup.copy(resumes = sampleResumes, userName = userName),
+                state = setup.copy(resumes = resumeList, userName = userName),
                 actions = InterviewSetupActions(
                     onSelectResume = { setup = setup.copy(selectedResumeId = it.id, jobRole = it.jobRole.ifBlank { setup.jobRole }) },
                     onJobRoleChange = { setup = setup.copy(jobRole = it) },

@@ -30,6 +30,10 @@ import moe.misakachan.chapssalddeok.domain.resume.ResumeRepository
 import moe.misakachan.chapssalddeok.domain.user.UserRepository
 import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckViewModel
 import moe.misakachan.chapssalddeok.presentation.home.HomeViewModel
+import moe.misakachan.chapssalddeok.presentation.resume.ContentResolverPdfFileReader
+import moe.misakachan.chapssalddeok.presentation.resume.PdfFileReader
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeRegistrationViewModel
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -48,6 +52,7 @@ private val repositoryModule = module {
         PreferencesSettingsRepository(androidContext().getSharedPreferences(PreferencesSettingsRepository.FILE_NAME, Context.MODE_PRIVATE))
     }
     single<ResumeRepository> { RemoteResumeRepository(get()) }
+    single<PdfFileReader> { ContentResolverPdfFileReader(androidContext()) }
     single<InterviewRepository> { RemoteInterviewRepository(get(), get()) }
     single<ReportRepository> { RemoteReportRepository(get()) }
     single<PhoneScheduleRepository> { RemotePhoneScheduleRepository(get()) }
@@ -58,6 +63,8 @@ val appModules = listOf(
     repositoryModule,
     module { viewModel { HomeViewModel(get(), get(), get(), get()) } },
     module { viewModel { AccountViewModel(get(), get()) } },
+    module { viewModel { ResumeViewModel(get(), get()) } },
+    module { viewModel { ResumeRegistrationViewModel(get(), get(), get()) } },
     module { viewModel { SettingsViewModel(get()) } },
     module { viewModel { ConnectionCheckViewModel(get(), get(), get()) } },
     module { viewModel { AuthViewModel(get(), get()) } },

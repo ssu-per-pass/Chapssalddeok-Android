@@ -25,8 +25,7 @@ data class SampleInterviewResult(
 
 /** Offline demo state retained during rotation, but not across process death. */
 class SampleSession : ViewModel() {
-    var resumes by mutableStateOf(listOf(ResumeItem("r1", "김건우_안드로이드_이력서.pdf", "11.17 등록")))
-    var setup by mutableStateOf(InterviewSetupUiState(selectedResumeId = "r1", jobRole = "안드로이드 개발", userName = "건우",
+    var setup by mutableStateOf(InterviewSetupUiState(jobRole = "안드로이드 개발", userName = "건우",
         environment = EnvironmentCheck(cameraReady = true, micDetected = true, micLevel = .6f, notice = "샘플 환경입니다. 실제 녹음·촬영은 하지 않아요.")))
     var schedules by mutableStateOf(emptyList<PhoneScheduleItem>())
     var room by mutableStateOf(InterviewRoomUiState())

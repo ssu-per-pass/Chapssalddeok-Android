@@ -72,6 +72,8 @@ class SampleSessionTest {
 
     @Test fun microphoneAndCameraErrorsPreventStarting() {
         val session = SampleSession()
+        assertFalse(session.setup.canStart) // 이력서를 고르기 전
+        session.setup = session.setup.copy(selectedResumeId = "server-resume-id")
         assertTrue(session.setup.canStart)
         session.setup = session.setup.copy(environment = session.setup.environment.copy(micDetected = false))
         assertFalse(session.setup.canStart)
