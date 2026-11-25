@@ -27,6 +27,7 @@ import moe.misakachan.chapssalddeok.ui.component.AppFileDropzone
 import moe.misakachan.chapssalddeok.ui.component.AppIcon
 import moe.misakachan.chapssalddeok.ui.component.AppIcons
 import moe.misakachan.chapssalddeok.ui.component.AppInfoBanner
+import moe.misakachan.chapssalddeok.ui.component.AppLoadingIndicator
 import moe.misakachan.chapssalddeok.ui.component.AppPage
 import moe.misakachan.chapssalddeok.ui.component.AppPageHeader
 import moe.misakachan.chapssalddeok.ui.component.AppTone
@@ -54,23 +55,23 @@ fun ResumeTabletScreen(state: ResumeUiState, actions: ResumeActions) {
                 subtitle = "지원할 때 제출한 이력서로, 내 경험에 맞는 면접 질문을 준비해요.",
                 trailing = { AppBadge("이력서 ${state.resumes.size}/${ResumeUiState.MAX_RESUMES}") },
             )
+            state.error?.let {
+                AppInfoBanner(it, tone = AppTone.Error)
+                AppButton("다시 불러오기", actions.onRetry, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
+            }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 AppCard(Modifier.weight(1.7f).fillMaxHeight(), spacing = 16.dp) {
                     AppCardHeader("이력서 PDF")
                     Text("업로드한 이력서를 확인해주세요. PDF 5MB·20쪽까지 올릴 수 있어요.", style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
                     val latest = state.resumes.firstOrNull()
                     when {
-                        state.error != null -> AppFileDropzone(
-                            "파일을 읽을 수 없어요", state = AppDropzoneState.Error, description = state.error,
-                            actionLabel = "다시 선택", onAction = actions.onUpload,
-                        )
                         latest == null -> AppFileDropzone(
                             "이력서 PDF를 올려주세요", description = "스캔한 이미지 PDF는 읽을 수 없어요.",
                             actionLabel = "파일 선택", onAction = actions.onUpload, meta = "PDF · 5MB 이하",
                         )
                         else -> AppFileDropzone(
                             "이력서 업로드 완료", state = AppDropzoneState.Uploaded, description = latest.fileName,
-                            actionLabel = "파일 추가", onAction = actions.onUpload, meta = latest.createdAt,
+                            actionLabel = "파일 추가", onAction = actions.onUpload, meta = latest.subtitle,
                         )
                     }
                     AppButton(
@@ -81,7 +82,9 @@ fun ResumeTabletScreen(state: ResumeUiState, actions: ResumeActions) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     AppCard(spacing = 12.dp) {
                         AppCardHeader("등록된 이력서")
-                        if (state.resumes.isEmpty()) {
+                        if (state.loading && state.resumes.isEmpty()) {
+                            AppLoadingIndicator()
+                        } else if (state.resumes.isEmpty()) {
                             EmptyState("아직 올린 이력서가 없어요.")
                         } else {
                             state.resumes.forEach { item ->
@@ -91,9 +94,9 @@ fun ResumeTabletScreen(state: ResumeUiState, actions: ResumeActions) {
                                     }
                                     Column(Modifier.weight(1f)) {
                                         Text(item.fileName, style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                                        Text(item.createdAt, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                                        Text(item.subtitle, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
                                     }
-                                    AppButton("삭제", { actions.onDelete(item) }, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
+                                    AppButton("삭제", { actions.onDelete(item) }, enabled = state.deletingId == null, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
                                 }
                             }
                         }

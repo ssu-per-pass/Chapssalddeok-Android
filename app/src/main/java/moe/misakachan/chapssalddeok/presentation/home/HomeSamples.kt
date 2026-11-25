@@ -1,8 +1,7 @@
 package moe.misakachan.chapssalddeok.presentation.home
 
-/** 미리보기용 예시 상태. 화면 모양을 확인할 때만 쓴다. */
+/** 프리뷰·디버그(FigmaStates) 전용 예시 상태. 운영 경로에서는 쓰지 않는다. */
 internal val sampleHomeState = HomeUiState(
-    welcomeMessage = "내 이력서로 연습하고, 어제보다 선명하게 답해보세요.",
     userName = "건우",
     resume = HomeResume(
         fileName = "김건우_안드로이드_이력서.pdf",
@@ -23,4 +22,4 @@ internal val sampleHomeState = HomeUiState(
     nextCall = HomeCall("10월", "26", "내일 오후 7:00~7:30", "안드로이드 개발 · 약 10분"),
 )
 
-internal val emptyHomeState = HomeUiState(welcomeMessage = "내 이력서로 연습하고, 어제보다 선명하게 답해보세요.", userName = "건우")
+internal val emptyHomeState = HomeUiState(userName = "건우")

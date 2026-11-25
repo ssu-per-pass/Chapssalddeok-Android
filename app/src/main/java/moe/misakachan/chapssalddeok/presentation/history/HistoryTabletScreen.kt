@@ -55,11 +55,12 @@ fun HistoryTabletScreen(state: HistoryUiState, actions: HistoryActions) {
                 AppButton("필터", { filters = !filters }, variant = AppButtonVariant.Text, fullWidth = false)
             }
             if (filters) AppCard {
-                AppSegmentedTabs(listOf("전체", "영상 면접", "음성 면접", "전화면접").map { AppTabOption(it, it) }, media, { media = it })
+                AppSegmentedTabs(listOf("전체", HistoryEntry.MEDIA_MOCK, HistoryEntry.MEDIA_PHONE).map { AppTabOption(it, it) }, media, { media = it })
                 AppSegmentedTabs(listOf(AppTabOption(0, "전체"), AppTabOption(7, "최근 7일"), AppTabOption(30, "최근 30일")),
                     days, { days = it })
             }
-            if (entries.isEmpty()) AppCard {
+            HistoryLoadStatus(state, actions.onRetry)
+            if (entries.isEmpty() && !state.loading && state.error == null) AppCard {
                 Column(Modifier.fillMaxWidth().height(560.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     AppIcon(AppIcons.NavHistory, tint = AppTheme.colors.primary, size = 64.dp)
                     Text("아직 첫 번째 연습을 기다리고 있어요", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
@@ -76,7 +77,7 @@ fun HistoryTabletScreen(state: HistoryUiState, actions: HistoryActions) {
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${entry.jobRole} 모의면접", style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                            Text("${entry.media} · ${entry.duration}", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                            Text(listOfNotNull(entry.media, entry.duration).joinToString(" · "), style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
                         }
                         Text("›", color = AppTheme.colors.textSecondary)
                     }

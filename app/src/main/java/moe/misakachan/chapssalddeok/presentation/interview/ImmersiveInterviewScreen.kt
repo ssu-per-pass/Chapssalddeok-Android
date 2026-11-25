@@ -39,7 +39,7 @@ fun ImmersiveInterviewScreen(state: InterviewRoomUiState, actions: InterviewRoom
             }
             if(state.phase != RoomPhase.FINISHED) AppButton("면접 종료", actions.onFinish, variant = AppButtonVariant.Text, fullWidth = false)
         }
-        if(state.cameraOn) AppCameraPreview(Modifier.align(Alignment.TopEnd).padding(top = 36.dp, end = if(tablet) 48.dp else 12.dp)
+        if(state.cameraOn) SelfViewPreview(Modifier.align(Alignment.TopEnd).padding(top = 36.dp, end = if(tablet) 48.dp else 12.dp)
             .width(if(tablet) 264.dp else 104.dp))
         Box(Modifier.align(Alignment.TopCenter).padding(top = if(tablet) 36.dp else 140.dp)
             .width(if(tablet) 620.dp else 260.dp).height(maxHeight * if(tablet) .72f else .43f), contentAlignment = Alignment.Center) {

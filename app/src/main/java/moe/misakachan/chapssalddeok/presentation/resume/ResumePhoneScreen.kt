@@ -24,6 +24,7 @@ import moe.misakachan.chapssalddeok.ui.component.AppFileDropzone
 import moe.misakachan.chapssalddeok.ui.component.AppIcon
 import moe.misakachan.chapssalddeok.ui.component.AppIcons
 import moe.misakachan.chapssalddeok.ui.component.AppInfoBanner
+import moe.misakachan.chapssalddeok.ui.component.AppLoadingIndicator
 import moe.misakachan.chapssalddeok.ui.component.AppPage
 import moe.misakachan.chapssalddeok.ui.component.AppPageHeader
 import moe.misakachan.chapssalddeok.ui.component.AppTone
@@ -44,10 +45,15 @@ fun ResumePhoneScreen(state: ResumeUiState, actions: ResumeActions) {
     PhoneNavigationShell(selected = AppNavDestination.Resume, onSelect = actions.onNavigate) {
         AppPage {
             AppPageHeader(title = "내 이력서", subtitle = "등록 ${state.resumes.size}/${ResumeUiState.MAX_RESUMES}")
-            state.error?.let { AppInfoBanner(it, tone = AppTone.Error) }
+            state.error?.let {
+                AppInfoBanner(it, tone = AppTone.Error)
+                AppButton("다시 불러오기", actions.onRetry, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
+            }
             AppCard(spacing = 12.dp) {
                 AppCardHeader("등록된 이력서")
-                if (state.resumes.isEmpty()) {
+                if (state.loading && state.resumes.isEmpty()) {
+                    AppLoadingIndicator()
+                } else if (state.resumes.isEmpty()) {
                     EmptyState("아직 올린 이력서가 없어요.")
                 } else {
                     state.resumes.forEach { item ->
@@ -57,9 +63,9 @@ fun ResumePhoneScreen(state: ResumeUiState, actions: ResumeActions) {
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(item.fileName, style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                                Text(item.createdAt, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                                Text(item.subtitle, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
                             }
-                            AppButton("삭제", { actions.onDelete(item) }, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
+                            AppButton("삭제", { actions.onDelete(item) }, enabled = state.deletingId == null, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
                         }
                     }
                 }

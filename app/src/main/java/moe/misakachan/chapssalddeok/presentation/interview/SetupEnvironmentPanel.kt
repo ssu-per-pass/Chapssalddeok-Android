@@ -37,12 +37,12 @@ internal fun SetupEnvironmentPanel(state: InterviewSetupUiState, actions: Interv
                 tone = if(env.micDetected && (state.media == InterviewMedia.VOICE || env.cameraError == null)) AppTone.Success else AppTone.Primary)
         })
         if (phone) {
-            Text("시연용 장비 상태예요. 실제 촬영이나 녹음은 하지 않아요.", style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
+            Text("카메라 화면은 내 기기에서만 보이고 저장하거나 보내지 않아요.", style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
         }
         AppSegmentedTabs(listOf(AppTabOption(InterviewMedia.VIDEO, "영상 면접", AppIcons.Camera), AppTabOption(InterviewMedia.VOICE, "음성 면접", AppIcons.Mic)),
             state.media, actions.onMediaChange)
         if(state.media == InterviewMedia.VIDEO) {
-            if(env.cameraError == null) AppCameraPreview(guide = true, message = if (phone) "샘플 카메라 미리보기" else "얼굴과 어깨가 화면에 보이도록 맞춰주세요")
+            if(env.cameraError == null) SelfViewPreview(guide = true, message = "얼굴과 어깨가 화면에 보이도록 맞춰주세요")
             else Box(Modifier.fillMaxWidth().height(190.dp).background(AppTheme.colors.cameraBackground, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -72,12 +72,13 @@ internal fun SetupEnvironmentPanel(state: InterviewSetupUiState, actions: Interv
         }
         AppLevelMeter(env.micLevel)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (phone) "마이크 점검 결과를 재현해요." else if (env.micDetected) "짧게 말한 뒤 소리를 확인해보세요." else "말해도 반응이 없다면 마이크를 확인해주세요.", Modifier.weight(1f),
+            Text(if (env.micDetected) "짧게 말한 뒤 소리를 확인해보세요." else "말해도 반응이 없다면 마이크를 확인해주세요.", Modifier.weight(1f),
                 style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-            AppButton(if (!env.micDetected) "다시 확인" else if (phone) "샘플 테스트" else "녹음 테스트", if(env.micDetected) actions.onTestRecording else actions.onRetryEnvironment,
+            AppButton(if (!env.micDetected) "다시 확인" else "녹음 테스트", if(env.micDetected) actions.onTestRecording else actions.onRetryEnvironment,
                 variant = AppButtonVariant.Secondary, size = AppButtonSize.Small, fullWidth = false)
         }
-        AppInfoBanner(if(!env.micDetected) "마이크 입력이 감지되지 않았어요. 다시 확인으로 샘플 점검을 재시도하세요."
+        state.error?.let { AppInfoBanner(it, tone = AppTone.Error) }
+        AppInfoBanner(if(!env.micDetected) "마이크 입력이 감지되지 않았어요. 마이크 권한과 연결을 확인하고 다시 확인해 주세요."
             else if(env.cameraError != null && state.media == InterviewMedia.VIDEO) "카메라 사용이 어렵다면 음성 면접으로 진행할 수 있어요."
             else env.notice ?: "조용한 곳에서 마이크를 확인하고 시작해주세요.", tone = AppTone.Primary)
     }

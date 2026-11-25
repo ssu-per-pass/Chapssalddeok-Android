@@ -104,7 +104,7 @@ fun InterviewSetupTabletScreen(state: InterviewSetupUiState, actions: InterviewS
                     Text("${state.jobRole.ifBlank { "직무 미입력" }} · 꼬리질문 ${if (state.followUp) "켜짐" else "꺼짐"}", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
                 }
                 AppButton("홈으로", actions.onHome, variant = AppButtonVariant.Secondary, fullWidth = false)
-                AppButton("면접 시작하기", actions.onStart, enabled = state.canStart, fullWidth = false)
+                AppButton(if (state.starting) "면접을 만드는 중…" else "면접 시작하기", actions.onStart, enabled = state.canStart, fullWidth = false)
             }
         }
     }

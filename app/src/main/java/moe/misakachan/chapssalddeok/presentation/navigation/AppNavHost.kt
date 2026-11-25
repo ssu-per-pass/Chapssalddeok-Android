@@ -7,23 +7,22 @@ import androidx.compose.material3.Text
 import moe.misakachan.chapssalddeok.ui.component.AppButton
 import moe.misakachan.chapssalddeok.presentation.debug.FigmaStatesScreen
 import moe.misakachan.chapssalddeok.presentation.debug.FigmaFrameScreen
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeRegistrationScreen
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeRegistrationRoute
 import moe.misakachan.chapssalddeok.presentation.report.ReportPhase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
-import androidx.lifecycle.viewmodel.compose.viewModel
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSettings
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleProfile
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenSettings
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenProfile
 import moe.misakachan.chapssalddeok.ui.component.layout.LocalProfileStatus
-import moe.misakachan.chapssalddeok.presentation.account.AccountScreen
+import moe.misakachan.chapssalddeok.presentation.account.AccountRoute
 import moe.misakachan.chapssalddeok.presentation.account.AccountSection
-import moe.misakachan.chapssalddeok.presentation.account.AccountSettingsScreen
-import moe.misakachan.chapssalddeok.presentation.home.HomeScreen
-import moe.misakachan.chapssalddeok.presentation.home.sampleHomeState
-import moe.misakachan.chapssalddeok.presentation.home.HomeResume
-import moe.misakachan.chapssalddeok.presentation.home.HomeCall
-import moe.misakachan.chapssalddeok.presentation.report.sampleReportState
+import moe.misakachan.chapssalddeok.presentation.account.SettingsRoute
+import moe.misakachan.chapssalddeok.domain.settings.SettingsRepository
+import moe.misakachan.chapssalddeok.domain.user.UserRepository
+import moe.misakachan.chapssalddeok.domain.user.shownName
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import moe.misakachan.chapssalddeok.presentation.home.HomeRoute
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,14 +32,22 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import moe.misakachan.chapssalddeok.domain.error.AppError
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomRoute
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupRoute
+import moe.misakachan.chapssalddeok.presentation.interview.InterviewStarter
 import moe.misakachan.chapssalddeok.presentation.debug.ComponentGalleryScreen
 import moe.misakachan.chapssalddeok.presentation.debug.ConnectionCheckRoute
 import moe.misakachan.chapssalddeok.presentation.history.HistoryActions
-import moe.misakachan.chapssalddeok.presentation.history.HistoryEntry
-import moe.misakachan.chapssalddeok.presentation.history.HistoryScreen
-import moe.misakachan.chapssalddeok.presentation.history.HistoryUiState
+import moe.misakachan.chapssalddeok.presentation.history.HistoryRoute
 import moe.misakachan.chapssalddeok.presentation.home.HomeActions
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalSampleSchedule
+import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenSchedule
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomActions
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomScreen
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewRoomUiState
@@ -49,18 +56,20 @@ import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupScreen
 import moe.misakachan.chapssalddeok.presentation.interview.InterviewSetupUiState
 import moe.misakachan.chapssalddeok.presentation.interview.RoomPhase
 import moe.misakachan.chapssalddeok.presentation.login.LoginActions
-import moe.misakachan.chapssalddeok.presentation.login.LoginScreen
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleActions
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleItem
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleScreen
-import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleUiState
+import moe.misakachan.chapssalddeok.presentation.login.LoginRoute
+import moe.misakachan.chapssalddeok.domain.auth.AuthRepository
+import org.koin.compose.koinInject
+import moe.misakachan.chapssalddeok.domain.phone.PhoneScheduleSync
+import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
 import moe.misakachan.chapssalddeok.presentation.report.ReportActions
-import moe.misakachan.chapssalddeok.presentation.report.ReportScreen
+import moe.misakachan.chapssalddeok.presentation.report.ReportRoute
 import moe.misakachan.chapssalddeok.presentation.report.ReportUiState
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeActions
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeItem
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeScreen
-import moe.misakachan.chapssalddeok.presentation.resume.ResumeUiState
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeRoute
+import moe.misakachan.chapssalddeok.presentation.resume.ResumeViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import org.koin.androidx.compose.koinViewModel
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 
 object Routes {
@@ -68,7 +77,8 @@ object Routes {
     const val HOME = "home"
     const val RESUMES = "resumes"
     const val SETUP = "interview/setup"
-    const val ROOM = "interview/room"
+    const val ROOM = "interview/room/{sessionId}"
+    fun room(sessionId: String) = "interview/room/$sessionId"
     const val REPORT = "report/{interviewId}"
     fun report(interviewId: String) = "report/$interviewId"
     const val HISTORY = "history"
@@ -103,216 +113,154 @@ private fun NavController.openAccountPage(route: String) {
 }
 
 /**
- * 와이어프레임 단계의 화면 연결. 데이터는 모두 임시 값이고, 연동 단계에서 화면별 ViewModel과 저장소로 바꾼다.
+ * 화면 연결. 데이터는 화면별 ViewModel과 저장소에서 온다.
  * 화면은 폰/태블릿 파일이 따로이며 같은 상태·동작 객체를 받는다. 서버 응답 모양은 docs/api.md(백엔드 저장소)를 따른다.
  */
 @Composable
-fun AppNavHost(initialFrame: String? = null) {
+fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, onPendingScheduleHandled: () -> Unit = {}) {
     val nav = rememberNavController()
     val navigate: (AppNavDestination) -> Unit = { nav.navigateTo(it) }
-    val session: SampleSession = viewModel()
-    var setup by session::setup
-    val sampleResumes = session.resumes
-    var upload by rememberSaveable { mutableStateOf(false) }
-    var booking by rememberSaveable { mutableStateOf(false) }
-    var cancel by remember { mutableStateOf<PhoneScheduleItem?>(null) }
-    var delete by remember { mutableStateOf<ResumeItem?>(null) }
-    SampleDialogs(session, upload, { upload = false }, booking, { booking = false }, cancel, { cancel = null }, delete, { delete = null },
-        onContinue = { nav.navigate(Routes.SETUP) })
+    val auth: AuthRepository = koinInject()
+    val users: UserRepository = koinInject()
+    val settings: SettingsRepository = koinInject()
+    val profile by users.profile.collectAsStateWithLifecycle()
+    val authUser by auth.user.collectAsStateWithLifecycle()
+    val feedbackVisible by settings.feedbackVisible.collectAsStateWithLifecycle()
+    // 서버 프로필이 오기 전에는 Firebase 계정의 이름·이메일로 대신한다.
+    val userName = profile?.shownName()?.takeIf { it.isNotBlank() }
+        ?: (authUser?.displayName?.takeIf { it.isNotBlank() } ?: authUser?.email?.substringBefore('@')).orEmpty()
+    // 시작 화면은 로그인 상태로 한 번만 정한다. 이후 로그아웃은 아래 LaunchedEffect가 LOGIN으로 보낸다.
+    val startRoute = remember { if (auth.user.value != null) Routes.HOME else Routes.LOGIN }
+    LaunchedEffect(auth) {
+        var wasSignedIn = auth.user.value != null
+        auth.user.collect { user ->
+            if (wasSignedIn && user == null) {
+                nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
+            }
+            wasSignedIn = user != null
+        }
+    }
+    val starter: InterviewStarter = koinInject()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // 리포트의 "이 질문 다시 연습하기": 질문 하나로 새 면접을 만들어 면접방으로 간다.
+    val retryQuestion: (String) -> Unit = { text ->
+        scope.launch {
+            starter.retryQuestion(text).fold(
+                onSuccess = { nav.navigate(Routes.room(it)) },
+                onFailure = { Toast.makeText(context, (it as? AppError)?.message ?: AppError.UNKNOWN_MESSAGE, Toast.LENGTH_SHORT).show() },
+            )
+        }
+    }
+    // 로그인하면 서버의 대기 중 예약으로 기기 알람을 맞추고, 로그아웃하면 이 기기의 알람을 모두 지운다.
+    val phoneSync: PhoneScheduleSync = koinInject()
+    LaunchedEffect(authUser?.uid) {
+        if (authUser != null) phoneSync.sync() else phoneSync.clear()
+    }
+    // 예약 알림을 눌러 들어오면 전화면접 화면으로 가서 면접을 시작한다. 로그인 전이면 로그인 뒤에 간다.
+    val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(pendingScheduleId, authUser?.uid, currentRoute) {
+        if (pendingScheduleId != null && authUser != null && currentRoute != null && currentRoute != Routes.LOGIN && currentRoute != Routes.PHONE) {
+            navigate(AppNavDestination.Phone)
+        }
+    }
     CompositionLocalProvider(
-        LocalSampleSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
-        LocalSampleProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
-        LocalSampleSchedule provides { navigate(AppNavDestination.Phone) },
-        LocalProfileStatus provides session.jobProfile.status,
+        LocalOpenSettings provides { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
+        LocalOpenProfile provides { nav.openAccountPage(AccountSection.Profile.route()) },
+        LocalOpenSchedule provides { navigate(AppNavDestination.Phone) },
+        LocalProfileStatus provides (profile?.jobStatus?.takeIf { it.isNotBlank() } ?: "취업 준비 중"),
     ) {
 
-    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: Routes.LOGIN) {
+    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: startRoute) {
         composable("debug/figma") { FigmaStatesScreen({ nav.navigate("debug/frame/$it") }, { nav.popBackStack() }) }
         composable("debug/frame/{nodeId}") { entry ->
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
                 onExit = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) },
-                onStart = { state ->
-                    session.setup = state.copy(resumes = session.resumes,
-                        selectedResumeId = session.resumes.firstOrNull { it.id == state.selectedResumeId }?.id ?: session.resumes.firstOrNull()?.id)
-                    session.start()
-                    nav.navigate(Routes.ROOM)
-                },
-                onReport = { nav.navigate(Routes.report(session.latestResult.id)) })
+                onStart = { nav.navigate(Routes.SETUP) },
+                onReport = { nav.navigate(Routes.HISTORY) })
         }
         composable("resumes/register") {
-            ResumeRegistrationScreen(navigate, { nav.popBackStack() }, { name, role, summary ->
-                if (session.resumes.size < 5) {
-                    val item = ResumeItem(java.util.UUID.randomUUID().toString(), "$name.pdf", java.time.LocalDate.now().toString(), jobRole = role, extractedText = summary)
-                    session.resumes = listOf(item) + session.resumes
-                    setup = setup.copy(selectedResumeId = item.id, jobRole = role)
-                }
-            }, { navigate(AppNavDestination.Interview) }, userName = session.userName)
+            ResumeRegistrationRoute(
+                onNavigate = navigate,
+                onBack = { nav.popBackStack() },
+                // 새 이력서는 목록의 맨 위라서, 설정 화면이 열리면 자동으로 고른다.
+                onFinish = { _, _ -> navigate(AppNavDestination.Interview) },
+            )
         }
+        // 면접이 끝나면 이 경로로 온다. 리포트가 만들어지는 동안 같은 화면이 로딩을 보여 주므로 REPORT와 같은 화면이다.
         composable("report/loading/{interviewId}") { entry ->
-            val id = entry.arguments?.getString("interviewId").orEmpty()
-            val result = session.result(id)
-            if (result == null) {
-                moe.misakachan.chapssalddeok.ui.component.AppScaffold("리포트를 열 수 없어요", onBack = { nav.popBackStack() }) {
-                    Text("현재 샘플 세션에 이 면접 결과가 없어요.")
-                    AppButton("면접 기록으로", { navigate(AppNavDestination.History) })
-                }
-            } else {
-                ReportScreen(result.report.copy(phase = ReportPhase.Loading, loadingSkeleton = true), ReportActions(onNavigate = navigate))
-                LaunchedEffect(id) {
-                    delay(1800)
-                    nav.navigate(Routes.report(id)) { popUpTo("report/loading/{interviewId}") { inclusive = true } }
-                }
-            }
+            ReportRoute(entry.arguments?.getString("interviewId").orEmpty(), userName, ReportActions(onNavigate = navigate, onRetryQuestion = { retryQuestion(it.prompt) }))
         }
         composable(Routes.LOGIN) {
-            LoginScreen(
+            LoginRoute(
                 LoginActions(
-                    onLogin = { nav.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } } },
-                    onSignup = { session.userName = it },
                     onConnectionCheck = { nav.navigate(Routes.CONNECTION_CHECK) },
                     onComponentGallery = { nav.navigate(Routes.COMPONENT_GALLERY) },
                 ),
+                onSignedIn = {
+                    val next = if (pendingScheduleId != null) Routes.PHONE else Routes.HOME
+                    nav.navigate(next) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                },
             )
         }
         composable(Routes.CONNECTION_CHECK) { ConnectionCheckRoute(onBack = { nav.popBackStack() }) }
         composable(Routes.COMPONENT_GALLERY) { ComponentGalleryScreen(onBack = { nav.popBackStack() }, onDesignStates = { nav.navigate("debug/figma") }) }
         composable(Routes.HOME) {
-            HomeScreen(
-                sampleHomeState.copy(userName = session.userName,
-                    practice = sampleHomeState.practice?.copy(subtitle = session.latestResult.report.meta),
-                    resume = sampleResumes.firstOrNull()?.let { HomeResume(it.fileName, it.createdAt) },
-                    nextCall = session.schedules.firstOrNull()?.let { HomeCall("예약", "", it.scheduledAt, it.jobRole) }),
+            HomeRoute(
                 HomeActions(
                     onStartInterview = { navigate(AppNavDestination.Interview) },
                     onManageResume = { navigate(AppNavDestination.Resume) },
-                    onOpenReport = { nav.navigate(Routes.report(session.latestResult.id)) },
                     onCheckSchedule = { navigate(AppNavDestination.Phone) },
                     onNavigate = navigate,
                 ),
+                onOpenReport = { nav.navigate(Routes.report(it)) },
             )
         }
         AccountSection.entries.forEach { section ->
             composable(section.route()) {
-                AccountScreen(
+                AccountRoute(
                     section = section,
-                    name = session.userName,
-                    email = session.profileEmail,
-                    job = session.jobProfile,
                     onNavigate = navigate,
                     onBack = { nav.popBackStack() },
                     onSection = { nav.openAccountPage(it.route()) },
-                    onSaveBasic = { name, email ->
-                        session.userName = name
-                        session.profileEmail = email
-                        nav.popBackStack()
-                    },
-                    onSaveJob = { job ->
-                        session.jobProfile = job
-                        setup = setup.copy(jobRole = job.role)
-                        nav.popBackStack()
-                    },
-                    onLogout = {
-                        nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
-                    },
                 )
             }
         }
         composable(Routes.ACCOUNT_SETTINGS) {
-            AccountSettingsScreen(
-                name = session.userName,
-                scheduleAlerts = session.notifications,
-                reportAlerts = session.reportNotifications,
-                onScheduleAlerts = { session.notifications = it },
-                onReportAlerts = { session.reportNotifications = it },
-                onNavigate = navigate,
-                onBack = { nav.popBackStack() },
-            )
+            SettingsRoute(name = userName, onNavigate = navigate, onBack = { nav.popBackStack() })
         }
         composable(Routes.RESUMES) {
-            ResumeScreen(ResumeUiState(sampleResumes, session.userName), ResumeActions(
-                onUpload = { if (sampleResumes.size < 5) nav.navigate("resumes/register") },
-                onDelete = { delete = it }, onNavigate = navigate))
+            ResumeRoute(onRegister = { nav.navigate("resumes/register") }, onNavigate = navigate)
         }
         composable(Routes.SETUP) {
-            InterviewSetupScreen(
-                state = setup.copy(resumes = sampleResumes, userName = session.userName),
-                actions = InterviewSetupActions(
-                    onSelectResume = { setup = setup.copy(selectedResumeId = it.id, jobRole = it.jobRole.ifBlank { setup.jobRole }) },
-                    onJobRoleChange = { setup = setup.copy(jobRole = it) },
-                    onModeChange = { setup = setup.copy(mode = it) },
-                    onMediaChange = { setup = setup.copy(media = it) },
-                    onLengthChange = { setup = setup.copy(length = it) },
-                    onFollowUpChange = { setup = setup.copy(followUp = it) },
-                    onShowInterviewerChange = { setup = setup.copy(showInterviewer = it) },
-                    onInterviewerFaceChange = { setup = setup.copy(interviewerFace = it) },
-                    onRetryEnvironment = { setup = setup.copy(environment = moe.misakachan.chapssalddeok.presentation.interview.EnvironmentCheck(cameraReady = true, micDetected = true, micLevel = .6f)) },
-                    onTestRecording = { setup = setup.copy(environment = setup.environment.copy(notice = "샘플 녹음 테스트 완료 · 입력 정상")) },
-                    onStart = { session.start(); nav.navigate(Routes.ROOM) },
-                    onHome = { navigate(AppNavDestination.Home) },
-                    onBack = { if (!nav.popBackStack()) navigate(AppNavDestination.Home) },
-                    onNavigate = navigate,
-                ),
+            InterviewSetupRoute(
+                userName = userName,
+                onStarted = { nav.navigate(Routes.room(it)) },
+                onHome = { navigate(AppNavDestination.Home) },
+                onBack = { if (!nav.popBackStack()) navigate(AppNavDestination.Home) },
+                onNavigate = navigate,
             )
         }
-        composable(Routes.ROOM) {
-            var room by session::room
-            var confirmExit by rememberSaveable { mutableStateOf(false) }
-            BackHandler(room.phase != RoomPhase.FINISHED) { confirmExit = true }
-            if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false },
-                title = { Text("면접을 종료할까요?") }, text = { Text("지금까지의 샘플 답변으로 리포트를 만들어요.") },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmExit = false; session.finish(endedEarly = true) }) {
-                    Text("면접 종료", color = moe.misakachan.chapssalddeok.ui.theme.AppTheme.colors.error)
-                } },
-                confirmButton = { AppButton("계속하기", { confirmExit = false }, fullWidth = false) })
-            LaunchedEffect(room.phase, room.number) {
-                when (room.phase) {
-                    RoomPhase.ASKING -> { delay(1800); room = room.copy(phase = RoomPhase.READY) }
-                    RoomPhase.PROCESSING -> { delay(1000); session.answer() }
-                    else -> Unit
-                }
-            }
-            LaunchedEffect(Unit) { while (true) { delay(1000); session.tick() } }
-            InterviewRoomScreen(
-                state = room,
-                actions = InterviewRoomActions(
-                    onStartAnswer = { session.beginAnswer() },
-                    onEndAnswer = { room = room.copy(phase = RoomPhase.PROCESSING, transcript = "샘플 답변을 정리하고 있어요.") },
-                    onPause = { room = room.copy(phase = RoomPhase.READY, transcript = "일시정지했어요. 답변하기를 누르면 다시 시작해요.") },
-                    onReplay = { room = room.copy(phase = RoomPhase.ASKING) },
-                    onFinish = { confirmExit = true },
-                    onViewReport = {
-                        session.finishedInterviewId?.let { id ->
-                            nav.navigate("report/loading/$id") { popUpTo(Routes.ROOM) { inclusive = true } }
-                        }
-                    },
-                ),
+        composable(Routes.ROOM, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
+            InterviewRoomRoute(
+                sessionId = entry.arguments?.getString("sessionId").orEmpty(),
+                onViewReport = { id -> nav.navigate("report/loading/$id") { popUpTo(Routes.ROOM) { inclusive = true } } },
+                onExit = { navigate(AppNavDestination.Home) },
             )
         }
         composable(Routes.REPORT) { entry ->
-            val result = entry.arguments?.getString("interviewId")?.let(session::result)
-            if (result != null) {
-                ReportScreen(result.report.copy(userName = session.userName, feedbackVisible = session.feedback), ReportActions(
-                    onNavigate = navigate,
-                    onRetryQuestion = { question -> session.start(question.prompt); nav.navigate(Routes.ROOM) }))
-            } else {
-                androidx.compose.foundation.layout.Column {
-                    androidx.compose.material3.Text("이 샘플 리포트를 찾을 수 없어요.")
-                    moe.misakachan.chapssalddeok.ui.component.AppButton("홈으로", { navigate(AppNavDestination.Home) })
-                }
-            }
+            ReportRoute(entry.arguments?.getString("interviewId").orEmpty(), userName, ReportActions(onNavigate = navigate, onRetryQuestion = { retryQuestion(it.prompt) }))
         }
         composable(Routes.HISTORY) {
-            HistoryScreen(
-                HistoryUiState(session.results.map { it.toHistoryEntry() }, session.userName),
-                HistoryActions(onOpen = { entry ->
-                    nav.navigate(Routes.report(entry.sessionId))
-                }, onNavigate = navigate),
-            )
+            HistoryRoute(userName, HistoryActions(onNavigate = navigate), onOpenReport = { nav.navigate(Routes.report(it)) })
         }
         composable(Routes.PHONE) {
-            PhoneScheduleScreen(
-                PhoneScheduleUiState(session.schedules, session.userName),
-                PhoneScheduleActions(onAdd = { booking = true }, onCancel = { cancel = it }, onNavigate = navigate),
+            PhoneScheduleRoute(
+                userName = userName,
+                pendingScheduleId = pendingScheduleId,
+                onPendingHandled = onPendingScheduleHandled,
+                onStarted = { nav.navigate(Routes.room(it)) },
+                onNavigate = navigate,
             )
         }
     }

@@ -57,6 +57,7 @@ fun HomeTabletScreen(state: HomeUiState, actions: HomeActions) {
                 eyebrow = "MY INTERVIEW STUDIO",
                 subtitle = state.welcomeMessage,
             )
+            HomeLoadStatus(state, actions.onRetry)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 HeroCard(actions.onStartInterview, Modifier.weight(1.9f).fillMaxHeight())
                 ResumeCard(state.resume, actions.onManageResume, Modifier.weight(1f).fillMaxHeight())
@@ -114,9 +115,9 @@ private fun ResumeCard(resume: HomeResume?, onManage: () -> Unit, modifier: Modi
 @Composable
 private fun PracticeCard(practice: HomePractice?, onOpenReport: () -> Unit, modifier: Modifier) {
     AppCard(modifier, spacing = 14.dp) {
-        AppCardHeader("지난 연습, 이렇게 달라졌어요", trailing = {
+        AppCardHeader("지난 연습, 이렇게 달라졌어요", trailing = if (practice == null) null else ({
             AppButton("리포트 보기", onOpenReport, variant = AppButtonVariant.Text, size = AppButtonSize.Small, fullWidth = false)
-        })
+        }))
         if (practice == null) {
             EmptyState("첫 연습을 마치면 변화를 보여드려요.", face = MascotFace.SmallSmile)
         } else {

@@ -1,6 +1,10 @@
 package moe.misakachan.chapssalddeok.presentation.report
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 import moe.misakachan.chapssalddeok.ui.component.AppTone
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
@@ -16,6 +20,8 @@ data class ReportQuestion(
     val strength: String? = null,
     val improvement: String? = null,
     val prompt: String = title,
+    /** 0은 기본 질문, 1~2는 꼬리질문. */
+    val depth: Int = 0,
 )
 
 /** 서버 리포트 응답(docs/api.md)을 화면용으로 옮긴 모양. 값이 없는 지표는 목록에서 빠진다. */
@@ -35,12 +41,40 @@ data class ReportUiState(
     val phase: ReportPhase = ReportPhase.Summary,
     val loadingSkeleton: Boolean = false,
     val feedbackVisible: Boolean = true,
+    /** 서버가 정한 판정 이름(찹쌀떡·미역국). */
+    val verdictLabel: String = if (pass) "찹쌀떡" else "미역국",
+    /** 리포트를 만들지 못했을 때의 이유(한국어). [phase]가 [ReportPhase.Loading]일 때만 쓴다. */
+    val error: String? = null,
+    /** 오류가 AI 평가 문제라서 '평가 없이 보기'를 함께 보여 줄지. */
+    val canSkipEvaluation: Boolean = false,
+    /** 처음 선택해 둘 질문의 위치. */
+    val initialQuestion: Int = 0,
 )
 
 data class ReportActions(
     val onNavigate: (AppNavDestination) -> Unit = {},
     val onRetryQuestion: (ReportQuestion) -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onViewWithoutEvaluation: () -> Unit = {},
 )
+
+/**
+ * 리포트 화면과 [ReportViewModel]을 잇는다. [userName]은 서버 프로필 전에 쓸 대체 이름이 반영된 값이고,
+ * 비어 있으면 ViewModel이 가진 이름을 쓴다.
+ */
+@Composable
+fun ReportRoute(
+    sessionId: String,
+    userName: String = "",
+    actions: ReportActions = ReportActions(),
+    viewModel: ReportViewModel = koinViewModel(parameters = { parametersOf(sessionId) }),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ReportScreen(
+        if (userName.isNotBlank()) state.copy(userName = userName) else state,
+        actions.copy(onRetry = viewModel::load, onViewWithoutEvaluation = viewModel::viewWithoutEvaluation),
+    )
+}
 
 /** 화면 종류에 맞는 리포트 화면을 고른다. 태블릿·폰은 파일이 따로이고 같은 상태와 동작을 받는다. */
 @Composable
@@ -48,6 +82,7 @@ fun ReportScreen(state: ReportUiState, actions: ReportActions = ReportActions())
     ReportExperience(state, actions)
 }
 
+// 프리뷰·디버그(FigmaStates) 전용 예시 데이터. 운영 경로에서는 쓰지 않는다.
 internal val sampleReportState = ReportUiState(
     pass = true,
     overallScore = 77,
@@ -75,6 +110,7 @@ internal val sampleReportState = ReportUiState(
     ),
     nextGoal = "내 결정 → 실행 → 결과로 답하기",
     userName = "건우",
+    initialQuestion = 1,
 )
 
 internal val failReportState = sampleReportState.copy(pass = false, overallScore = 41, summary = "말버릇이 많아서 내용이 묻혔어요. 천천히 정리해서 답해보세요.")

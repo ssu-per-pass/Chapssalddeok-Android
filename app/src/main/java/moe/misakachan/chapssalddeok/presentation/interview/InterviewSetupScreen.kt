@@ -42,8 +42,14 @@ data class InterviewSetupUiState(
     val interviewerFace: String = "기본 면접관",
     val environment: EnvironmentCheck = EnvironmentCheck(),
     val userName: String = "",
+    /** 면접을 서버에 만드는 중. */
+    val starting: Boolean = false,
+    /** 마지막 시작 실패 이유(한국어). */
+    val error: String? = null,
+    /** 면접이 만들어졌을 때의 세션 id. 화면이 이동한 뒤 ViewModel에서 비운다. */
+    val startedSessionId: String? = null,
 ) {
-    val canStart: Boolean get() = selectedResumeId != null && jobRole.isNotBlank() && environment.micDetected && (media == InterviewMedia.VOICE || environment.cameraReady && environment.cameraError == null)
+    val canStart: Boolean get() = !starting && selectedResumeId != null && jobRole.isNotBlank() && environment.micDetected && (media == InterviewMedia.VOICE || environment.cameraReady && environment.cameraError == null)
     val selectedResume: ResumeItem? get() = resumes.firstOrNull { it.id == selectedResumeId }
 }
 
@@ -76,6 +82,7 @@ fun InterviewSetupScreen(state: InterviewSetupUiState, actions: InterviewSetupAc
 internal fun ResumeItem.toDropdownOption() =
     AppDropdownOption(id, fileName.removeSuffix(".pdf"), "$fileName · $createdAt", AppIcons.Document)
 
+// 프리뷰·디버그(FigmaStates) 전용 예시 데이터. 운영 경로에서는 쓰지 않는다.
 internal val sampleSetupState = InterviewSetupUiState(
     resumes = listOf(
         ResumeItem("1", "김건우_안드로이드_이력서.pdf", "10.24 등록"),
