@@ -47,6 +47,8 @@ data class PhoneScheduleUiState(
     val cancellingId: String? = null,
     val starting: Boolean = false,
     val startedSessionId: String? = null,
+    /** 전화가 울리는 데 필요한 기기 설정(알림·잠금 화면 표시)이 꺼져 있다. 켜기 전에는 예약을 만들지 못하게 안내한다. */
+    val callSetupNeeded: Boolean = false,
 ) {
     val canAdd: Boolean get() = schedules.size < MAX_SCHEDULES
 
@@ -59,6 +61,7 @@ data class PhoneScheduleActions(
     val onAdd: () -> Unit = {},
     val onCancel: (PhoneScheduleItem) -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onCallSetup: () -> Unit = {},
     val onNavigate: (AppNavDestination) -> Unit = {},
 )
 
@@ -71,7 +74,7 @@ fun PhoneScheduleScreen(state: PhoneScheduleUiState, actions: PhoneScheduleActio
     }
 }
 
-internal const val PHONE_SCHEDULE_GUIDE = "정해둔 시각에 면접관이 전화를 걸어와요. 예약은 1분 뒤부터 30일 안, 최대 10개까지 만들 수 있어요. 예약 시각에 알림이 오면 눌러서 면접을 시작해요."
+internal const val PHONE_SCHEDULE_GUIDE = "정해둔 시각에 면접관이 진짜 전화처럼 걸어와요. 받으면 바로 면접이 시작돼요. 예약은 1분 뒤부터 30일 안, 최대 10개까지 만들 수 있어요."
 
 /** 불러오는 중이면 진행 표시, 실패했으면 이유와 '다시 시도'를 보여 준다. 둘 다 아니면 아무것도 그리지 않는다. */
 @Composable
@@ -83,6 +86,16 @@ internal fun PhoneScheduleLoadStatus(state: PhoneScheduleUiState, onRetry: () ->
         }
     } else if (state.loading || state.starting) {
         AppLoadingIndicator()
+    }
+}
+
+/** 전화가 오는 데 필요한 설정이 꺼져 있으면 알려 주고 설정 화면으로 보내는 배너. */
+@Composable
+internal fun CallSetupNotice(state: PhoneScheduleUiState, onCallSetup: () -> Unit) {
+    if (!state.callSetupNeeded) return
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start) {
+        AppInfoBanner("알림이나 잠금 화면 표시가 꺼져 있으면 전화가 오지 않아요.", title = "전화를 받으려면 설정이 필요해요", tone = AppTone.Warning)
+        AppButton("설정하기", onCallSetup, size = AppButtonSize.Small, fullWidth = false)
     }
 }
 

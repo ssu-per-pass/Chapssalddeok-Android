@@ -28,7 +28,7 @@ fun PhoneSchedulePhoneScreen(state: PhoneScheduleUiState, actions: PhoneSchedule
         AppPage {
             AppPageHeader(
                 title = "전화면접 예약",
-                subtitle = "예약한 시각에 알림이 울려요.",
+                subtitle = "예약한 시각에 전화가 걸려 와요.",
                 trailing = { AppBadge("${state.schedules.size}/${PhoneScheduleUiState.MAX_SCHEDULES}") },
             )
             AppCard(style = AppCardStyle.Highlight, spacing = 12.dp) {
@@ -39,6 +39,7 @@ fun PhoneSchedulePhoneScreen(state: PhoneScheduleUiState, actions: PhoneSchedule
                 )
                 AppButton("새 예약 만들기", actions.onAdd, enabled = state.canAdd)
             }
+            CallSetupNotice(state, actions.onCallSetup)
             PhoneScheduleLoadStatus(state, actions.onRetry)
             if (state.showEmpty) AppCard { EmptyState("예약된 전화 면접이 없어요.", face = MascotFace.Calm) }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

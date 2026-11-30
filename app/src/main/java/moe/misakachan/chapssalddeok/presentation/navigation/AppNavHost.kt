@@ -60,6 +60,8 @@ import moe.misakachan.chapssalddeok.presentation.login.LoginRoute
 import moe.misakachan.chapssalddeok.domain.auth.AuthRepository
 import org.koin.compose.koinInject
 import moe.misakachan.chapssalddeok.domain.phone.PhoneScheduleSync
+import moe.misakachan.chapssalddeok.data.phone.CallReadiness
+import moe.misakachan.chapssalddeok.presentation.phone.CallSetupRoute
 import moe.misakachan.chapssalddeok.presentation.phone.PhoneScheduleRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import moe.misakachan.chapssalddeok.presentation.report.ReportActions
@@ -83,6 +85,7 @@ object Routes {
     fun report(interviewId: String) = "report/$interviewId"
     const val HISTORY = "history"
     const val PHONE = "phone"
+    const val CALL_SETUP = "phone/setup"
     const val ACCOUNT_SETTINGS = "account/settings"
     const val CONNECTION_CHECK = "debug/connection"
     const val COMPONENT_GALLERY = "debug/components"
@@ -130,7 +133,16 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
     val userName = profile?.shownName()?.takeIf { it.isNotBlank() }
         ?: (authUser?.displayName?.takeIf { it.isNotBlank() } ?: authUser?.email?.substringBefore('@')).orEmpty()
     // 시작 화면은 로그인 상태로 한 번만 정한다. 이후 로그아웃은 아래 LaunchedEffect가 LOGIN으로 보낸다.
-    val startRoute = remember { if (auth.user.value != null) Routes.HOME else Routes.LOGIN }
+    // 전화면접이 울리는 데 필요한 설정(알림·잠금 화면 표시)이 꺼져 있고 처음 안내를 안 보여 줬다면 홈 전에 안내한다.
+    val readiness: CallReadiness = koinInject()
+    val needsCallSetup = remember { !readiness.introShown() && readiness.missingRequired().isNotEmpty() && pendingScheduleId == null }
+    val startRoute = remember {
+        when {
+            auth.user.value == null -> Routes.LOGIN
+            needsCallSetup -> Routes.CALL_SETUP
+            else -> Routes.HOME
+        }
+    }
     LaunchedEffect(auth) {
         var wasSignedIn = auth.user.value != null
         auth.user.collect { user ->
@@ -171,7 +183,7 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
         LocalProfileStatus provides (profile?.jobStatus?.takeIf { it.isNotBlank() } ?: "취업 준비 중"),
     ) {
 
-    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: startRoute) {
+    NavHost(navController = nav, startDestination = initialFrame?.let { if (it.startsWith("route:")) it.removePrefix("route:") else "debug/frame/$it" } ?: startRoute) {
         composable("debug/figma") { FigmaStatesScreen({ nav.navigate("debug/frame/$it") }, { nav.popBackStack() }) }
         composable("debug/frame/{nodeId}") { entry ->
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
@@ -198,7 +210,11 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
                     onComponentGallery = { nav.navigate(Routes.COMPONENT_GALLERY) },
                 ),
                 onSignedIn = {
-                    val next = if (pendingScheduleId != null) Routes.PHONE else Routes.HOME
+                    val next = when {
+                        pendingScheduleId != null -> Routes.PHONE
+                        !readiness.introShown() && readiness.missingRequired().isNotEmpty() -> Routes.CALL_SETUP
+                        else -> Routes.HOME
+                    }
                     nav.navigate(next) { popUpTo(Routes.LOGIN) { inclusive = true } }
                 },
             )
@@ -260,8 +276,16 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
                 pendingScheduleId = pendingScheduleId,
                 onPendingHandled = onPendingScheduleHandled,
                 onStarted = { nav.navigate(Routes.room(it)) },
+                onCallSetup = { nav.navigate(Routes.CALL_SETUP) },
                 onNavigate = navigate,
             )
+        }
+        composable(Routes.CALL_SETUP) {
+            CallSetupRoute(onDone = {
+                // 처음 안내에서 왔으면 홈으로, 예약 화면에서 왔으면 돌아간다.
+                if (nav.previousBackStackEntry != null) nav.popBackStack()
+                else nav.navigate(Routes.HOME) { popUpTo(nav.graph.id) { inclusive = true } }
+            })
         }
     }
     }
