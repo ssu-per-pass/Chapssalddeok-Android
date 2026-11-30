@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import moe.misakachan.chapssalddeok.data.phone.IncomingCall
 import moe.misakachan.chapssalddeok.data.phone.ScheduleLinks
 import moe.misakachan.chapssalddeok.presentation.navigation.AppNavHost
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
@@ -37,6 +38,10 @@ class MainActivity : ComponentActivity() {
         scheduleIdOf(intent)?.let { pendingScheduleId = it }
     }
 
-    private fun scheduleIdOf(intent: Intent?): String? =
-        intent?.getStringExtra(ScheduleLinks.EXTRA_SCHEDULE_ID)?.takeIf { it.isNotBlank() }
+    /** 알림이나 전화 화면에서 들어온 예약 id. '받기'로 들어왔으면 울리던 전화 알림을 끈다. */
+    private fun scheduleIdOf(intent: Intent?): String? {
+        val id = intent?.getStringExtra(ScheduleLinks.EXTRA_SCHEDULE_ID)?.takeIf { it.isNotBlank() } ?: return null
+        if (intent.getBooleanExtra(ScheduleLinks.EXTRA_ANSWERED, false)) IncomingCall.dismiss(this, id)
+        return id
+    }
 }

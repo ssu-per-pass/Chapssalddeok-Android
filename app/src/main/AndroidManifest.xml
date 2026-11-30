@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 전화면접이 진짜 전화처럼 울리도록: 잠금 화면 위 전체 화면 알림, 진동, 절전 예외 요청 -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -35,8 +39,22 @@
             </intent-filter>
         </activity>
 
+        <!-- 걸려 오는 전화 화면. 잠금 화면 위에 바로 뜨고 최근 앱 목록에는 남기지 않는다. -->
+        <activity
+            android:name=".presentation.phone.IncomingCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Chapssalddeok"
+            android:turnScreenOn="true" />
+
         <receiver
             android:name=".data.phone.ScheduleAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".data.phone.CallActionReceiver"
             android:exported="false" />
         <receiver
             android:name=".data.phone.ScheduleBootReceiver"

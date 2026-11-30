@@ -28,6 +28,7 @@ object AppIcons {
     @DrawableRes val NavResume = R.drawable.ic_nav_resume
     @DrawableRes val NavHistory = R.drawable.ic_nav_history
     @DrawableRes val NavPhone = R.drawable.ic_nav_phone
+    @DrawableRes val Call = R.drawable.ic_call
 }
 
 @Composable
