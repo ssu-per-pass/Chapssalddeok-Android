@@ -99,7 +99,7 @@ fun PhoneBookingDialog(
                     if (!valid) AppInfoBanner("예약 범위에 맞는 날짜와 시간을 선택해 주세요.", tone = AppTone.Error)
                 }
                 AppTextField(role, { editedRole = it }, label = "지원 직무", supportingText = "비우면 이력서의 직무로 진행해요.")
-                Text("예약 시각에 알림이 와요. 기기 상태에 따라 몇 분 늦을 수 있어요.")
+                Text("예약 시각에 전화가 걸려 와요. 받으면 바로 면접이 시작돼요.")
                 if (error != null) AppInfoBanner(error, tone = AppTone.Error)
             }
         },

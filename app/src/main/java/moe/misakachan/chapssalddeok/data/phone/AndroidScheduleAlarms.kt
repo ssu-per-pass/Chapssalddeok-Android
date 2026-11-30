@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
+import android.util.Log
 import moe.misakachan.chapssalddeok.MainActivity
 import moe.misakachan.chapssalddeok.domain.phone.ScheduleAlarms
 import java.time.Instant
@@ -51,7 +52,13 @@ class AndroidScheduleAlarms(
 
     private fun set(id: String, millis: Long) {
         val show = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        manager.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), pendingIntent(id))
+        try {
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), pendingIntent(id))
+        } catch (e: SecurityException) {
+            // 정확한 알람 권한을 못 받은 기기에서도 앱이 죽지 않게, 늦을 수 있는 일반 알람으로 대신한다.
+            Log.w("ScheduleAlarms", "정확한 알람 권한이 없어 일반 알람으로 걸어요", e)
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent(id))
+        }
     }
 
     private fun pendingIntent(id: String): PendingIntent {
