@@ -3,6 +3,9 @@ package moe.misakachan.chapssalddeok.presentation.resume
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +56,8 @@ class ResumeRegistrationViewModel(
     private val resumes: ResumeRepository,
     users: UserRepository,
     private val files: PdfFileReader,
+    /** 화면을 떠난 뒤에도 끝나야 하는 정리 작업용. */
+    private val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         ResumeRegistrationUiState(
@@ -98,6 +103,10 @@ class ResumeRegistrationViewModel(
         val state = _uiState.value
         val uri = pickedUri
         if (state.busy != null || state.step != RegistrationStep.FILE || uri == null) return
+        if (state.jobRole.isBlank()) {
+            _uiState.update { it.copy(error = JOB_ROLE_REQUIRED) }
+            return
+        }
         _uiState.update { it.copy(busy = RegistrationBusy.UPLOADING, error = null) }
         viewModelScope.launch {
             var id = state.resumeId
@@ -166,6 +175,13 @@ class ResumeRegistrationViewModel(
 
     fun dismissError() = _uiState.update { it.copy(error = null) }
 
+    /** 등록을 끝내지 않고 나가면(뒤로 가기 등) 올라간 이력서를 지운다. 끝낸 뒤에는 그대로 둔다. */
+    override fun onCleared() {
+        val state = _uiState.value
+        val id = state.resumeId
+        if (id != null && state.step != RegistrationStep.DONE) appScope.launch { runCatching { resumes.delete(id) } }
+    }
+
     private fun discardUploaded() {
         val id = _uiState.value.resumeId ?: return
         viewModelScope.launch { resumes.delete(id) }
@@ -177,6 +193,7 @@ class ResumeRegistrationViewModel(
 
     companion object {
         const val TOO_LARGE = "PDF는 5MB까지 올릴 수 있어요. 더 작은 파일을 골라 주세요."
+        const val JOB_ROLE_REQUIRED = "지원 직무를 입력해 주세요."
         const val READ_FAILED = "파일을 읽을 수 없어요. 다른 PDF를 골라 주세요."
     }
 }

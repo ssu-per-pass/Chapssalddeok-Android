@@ -1,6 +1,7 @@
 package moe.misakachan.chapssalddeok.presentation.resume
 
 import java.io.IOException
+import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,7 +44,7 @@ class ResumeRegistrationViewModelTest {
         repo.uploadResult = Result.success(summary("프로필직무"))
         repo.detailResult = Result.success(ResumeDetail(summary("프로필직무"), "추출된 글"))
         repo.updateResult = Result.success(summary("새 직무"))
-        return ResumeRegistrationViewModel(repo, FakeUsers(profileRole), files)
+        return ResumeRegistrationViewModel(repo, FakeUsers(profileRole), files, kotlinx.coroutines.CoroutineScope(UnconfinedTestDispatcher()))
     }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -91,14 +92,6 @@ class ResumeRegistrationViewModelTest {
         assertEquals("추출된 글", s.extractedText)
         assertEquals("r1", s.resumeId)
         assertNull(s.busy)
-    }
-
-    @Test fun blankJobRoleIsSentAsNull() {
-        val vm = vm()
-        vm.onFilePicked("content://a")
-        vm.onJobRoleChange("  ")
-        vm.upload()
-        assertNull(repo.uploads.single().third)
     }
 
     @Test fun uploadErrorIsSurfacedAndStaysOnFileStep() {
@@ -174,5 +167,35 @@ class ResumeRegistrationViewModelTest {
         assertEquals(listOf("r1"), repo.deleted)
         assertEquals(RegistrationStep.PICK, vm.uiState.value.step)
         assertNull(vm.uiState.value.resumeId)
+    }
+
+    private fun ResumeRegistrationViewModel.clear() {
+        ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(this)
+    }
+
+    @Test fun uploadNeedsAJobRole() {
+        val vm = vm(profileRole = null)
+        vm.onFilePicked("content://a")
+        vm.upload()
+        assertEquals(ResumeRegistrationViewModel.JOB_ROLE_REQUIRED, vm.uiState.value.error)
+        assertEquals(RegistrationStep.FILE, vm.uiState.value.step)
+        assertTrue(repo.uploads.isEmpty())
+    }
+
+    @Test fun leavingBeforeFinishingDeletesTheUploadedResume() {
+        val vm = vm()
+        vm.onFilePicked("content://a")
+        vm.upload()
+        vm.clear()
+        assertEquals(listOf("r1"), repo.deleted)
+    }
+
+    @Test fun leavingAfterFinishingKeepsTheResume() {
+        val vm = vm()
+        vm.onFilePicked("content://a")
+        vm.upload()
+        vm.confirm()
+        vm.clear()
+        assertTrue(repo.deleted.isEmpty())
     }
 }

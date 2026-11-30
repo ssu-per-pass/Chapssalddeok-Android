@@ -101,7 +101,7 @@ fun ResumeRegistrationScreen(
 ) {
     val step = state.step
     val primaryAction = when (step) { 3 -> actions.onFinish; 2 -> actions.onConfirm; else -> actions.onUpload }
-    val primaryEnabled = when (step) { 3 -> true; 2 -> !state.saving; 1 -> !state.uploading; else -> false }
+    val primaryEnabled = when (step) { 3 -> true; 2 -> !state.saving; 1 -> !state.uploading && state.jobRole.isNotBlank(); else -> false }
     if (AppTheme.formFactor == AppFormFactor.Phone) {
         val goBack = { if (step == RegistrationStep.REVIEW) actions.onBackStep() else actions.onExit() }
         BackHandler(step == RegistrationStep.REVIEW, goBack)
