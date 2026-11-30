@@ -83,7 +83,6 @@ fun InterviewSetupTabletScreen(state: InterviewSetupUiState, actions: InterviewS
                         "꼬리질문으로 더 깊게 연습하기", state.followUp, actions.onFollowUpChange,
                         description = "내 답변에 따라 최대 2단계까지 질문이 이어져요.",
                     )
-                    InterviewerOptions(state, actions)
                     if (state.mode == InterviewModeOption.PRACTICE) {
                         AppInfoBanner("연습 모드에서는 질문 글씨, 시간, 일시정지를 사용할 수 있어요.", icon = AppIcons.Mic)
                     }

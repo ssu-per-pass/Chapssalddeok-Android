@@ -51,6 +51,7 @@ class InterviewRoomViewModel(
             cameraOn = config.video,
             immersive = config.immersive,
             interviewerFace = config.face,
+            phoneCall = config.phoneCall,
         ),
     )
     val uiState: StateFlow<InterviewRoomUiState> = _uiState.asStateFlow()
@@ -73,6 +74,15 @@ class InterviewRoomViewModel(
     private var segmentStartMs = 0L
     private var swallowEmpty = false
     private var elapsedSeconds = 0
+
+    /** 마이크 권한이 있어야 전화면접이 자동으로 듣기 시작한다. 화면이 권한을 확인한 뒤 알려 준다. */
+    private var micAllowed = false
+
+    // 전화면접의 말 끝 감지(조각마다 소리 크기를 본다).
+    private var speechChunks = 0
+    private var silentChunks = 0
+    private var totalChunks = 0
+    private var endingByVoice = false
 
     init {
         connect()
@@ -155,7 +165,7 @@ class InterviewRoomViewModel(
                 speak(event.text) {}
             }
             is InterviewEvent.Transcript ->
-                if (event.questionId == questionId) _uiState.update { it.copy(transcript = event.text) }
+                if (event.questionId == questionId) _uiState.update { it.copy(transcript = event.text, hasAnswer = it.hasAnswer || event.text.isNotBlank()) }
             is InterviewEvent.Degraded -> _uiState.update { it.copy(notice = DEGRADED) }
             InterviewEvent.Finished -> onFinished()
             is InterviewEvent.Failed -> onFailed(event.error)
@@ -175,17 +185,36 @@ class InterviewRoomViewModel(
                 question = q.text,
                 transcript = null,
                 phase = RoomPhase.ASKING,
-                notice = null,
+                notice = q.lead,
                 category = if (q.depth > 0) FOLLOW_UP else null,
                 answerElapsedText = clock(0),
             )
         }
-        speakQuestion(q.questionId, q.text)
+        // 모른다고 답했을 때처럼 면접관이 먼저 한마디 하면 그 말과 질문을 이어서 읽는다.
+        speakQuestion(q.questionId, q.text, q.lead)
     }
 
-    private fun speakQuestion(id: String, text: String) = speak(text) {
+    private fun speakQuestion(id: String, text: String, lead: String? = null) = speak(if (lead.isNullOrBlank()) text else "$lead $text") {
         // 다 읽었을 때 아직 이 질문을 듣는 중이면 답변을 받을 수 있다.
-        if (questionId == id && _uiState.value.phase == RoomPhase.ASKING) _uiState.update { it.copy(phase = RoomPhase.READY) }
+        if (questionId == id && _uiState.value.phase == RoomPhase.ASKING) {
+            _uiState.update { it.copy(phase = RoomPhase.READY, notice = if (it.notice == lead) null else it.notice) }
+            armAutoListen()
+        }
+    }
+
+    /** 전화면접: 질문이 끝나면 버튼 없이 바로 듣기 시작한다. 마이크 권한이 아직 없으면 화면이 권한을 받은 뒤 [onMicPermission]이 이어 준다. */
+    private fun armAutoListen(delayMs: Long = 0) {
+        if (!config.phoneCall || !micAllowed) return
+        viewModelScope.launch {
+            if (delayMs > 0) delay(delayMs)
+            if (_uiState.value.phase == RoomPhase.READY && !terminal) startAnswer()
+        }
+    }
+
+    /** 화면이 마이크 권한 결과를 알려 준다. 허용됐고 전화면접이 이미 답변을 기다리고 있으면 바로 듣기 시작한다. */
+    fun onMicPermission(granted: Boolean) {
+        micAllowed = granted
+        if (granted) armAutoListen()
     }
 
     private fun speak(text: String, onDone: () -> Unit) {
@@ -217,6 +246,7 @@ class InterviewRoomViewModel(
                 answerAccumMs = 0
                 stopRecordingAsync()
                 _uiState.update { it.copy(phase = RoomPhase.READY, notice = error.message) }
+                armAutoListen(RETRY_LISTEN_MS)
             }
             "answer_too_long" -> {
                 // 서버가 120초 뒤 데이터를 버리고 거기까지만 처리한다. 녹음 중이면 답변을 마치고, 아니면 안내만 한다.
@@ -250,6 +280,12 @@ class InterviewRoomViewModel(
         val resuming = answerPaused
         answerPaused = false
         segmentStartMs = clockMs()
+        if (!resuming) {
+            speechChunks = 0
+            silentChunks = 0
+            totalChunks = 0
+        }
+        endingByVoice = false
         _uiState.update {
             it.copy(
                 phase = RoomPhase.LISTENING,
@@ -269,12 +305,33 @@ class InterviewRoomViewModel(
                 }
             }
             try {
-                recorder.record(AudioRecorder.CHUNK_BYTES) { chunk -> l.sendAudio(chunk) }
+                val chunkBytes = if (config.phoneCall) VAD_CHUNK_BYTES else AudioRecorder.CHUNK_BYTES
+                recorder.record(chunkBytes) { chunk ->
+                    l.sendAudio(chunk)
+                    if (config.phoneCall) watchVoice(chunk)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 onRecordingFailed(l, id)
             }
+        }
+    }
+
+    /** 전화면접: 말을 시작한 뒤 잠깐 조용하면(또는 한참 말이 없으면) 답변을 마친다. 녹음 스레드에서 불리므로 마무리는 메인에서 한다. */
+    private fun watchVoice(chunk: ByteArray) {
+        if (endingByVoice) return
+        totalChunks++
+        if (pcmRms(chunk) >= VOICE_RMS) {
+            speechChunks++
+            silentChunks = 0
+        } else {
+            silentChunks++
+        }
+        val spoke = speechChunks >= MIN_SPEECH_CHUNKS
+        if ((spoke && silentChunks >= END_SILENCE_CHUNKS) || (!spoke && totalChunks >= NO_SPEECH_CHUNKS)) {
+            endingByVoice = true
+            viewModelScope.launch { endAnswer() }
         }
     }
 
@@ -407,6 +464,15 @@ class InterviewRoomViewModel(
 
     companion object {
         const val MAX_ANSWER_MS = 120_000L
+
+        /** 전화면접 말 끝 감지용 조각(16kHz·16bit 모노로 0.25초)과 판단 기준. */
+        const val VAD_CHUNK_BYTES = 8_000
+        private const val CHUNKS_PER_SECOND = 4
+        const val VOICE_RMS = 600.0
+        const val MIN_SPEECH_CHUNKS = 2
+        const val END_SILENCE_CHUNKS = 2 * CHUNKS_PER_SECOND
+        const val NO_SPEECH_CHUNKS = 15 * CHUNKS_PER_SECOND
+        private const val RETRY_LISTEN_MS = 400L
         const val FOLLOW_UP = "꼬리질문"
         const val CONNECTING = "면접관과 연결하고 있어요."
         const val RECONNECTING = "연결이 끊겨 다시 연결하고 있어요."
@@ -420,4 +486,16 @@ class InterviewRoomViewModel(
         /** 다시 연결해도 소용없는 오류. */
         private val PERMANENT_ERRORS = setOf("not_found", "ai_unconfigured", "no_questions")
     }
+}
+
+/** 16bit 리틀엔디언 PCM 조각의 소리 크기(RMS). 0~32768. */
+internal fun pcmRms(pcm: ByteArray): Double {
+    val samples = pcm.size / 2
+    if (samples == 0) return 0.0
+    var sum = 0.0
+    for (i in 0 until samples) {
+        val v = (pcm[2 * i].toInt() and 0xFF) or (pcm[2 * i + 1].toInt() shl 8)
+        sum += v.toDouble() * v
+    }
+    return kotlin.math.sqrt(sum / samples)
 }

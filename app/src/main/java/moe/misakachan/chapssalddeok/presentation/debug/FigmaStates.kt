@@ -90,7 +90,6 @@ fun FigmaFrameScreen(
             showSteps = id !in listOf("197:6964", "197:6882"))
         id in setupIds -> {
             var state by remember(id) { mutableStateOf(sampleSetupState.copy(
-                showInterviewer = id != "197:5453",
                 media = if(id in listOf("197:6507", "197:6694")) InterviewMedia.VOICE else InterviewMedia.VIDEO,
                 environment = when(id) {
                     "197:5266" -> sampleSetupState.environment.copy(cameraReady = false, cameraError = "카메라 연결 확인 필요")
@@ -102,8 +101,6 @@ fun FigmaFrameScreen(
                 onJobRoleChange = { state = state.copy(jobRole = it) },
                 onModeChange = { state = state.copy(mode = it) }, onMediaChange = { state = state.copy(media = it) },
                 onLengthChange = { state = state.copy(length = it) }, onFollowUpChange = { state = state.copy(followUp = it) },
-                onShowInterviewerChange = { state = state.copy(showInterviewer = it) },
-                onInterviewerFaceChange = { state = state.copy(interviewerFace = it) },
                 onRetryEnvironment = { state = state.copy(environment = sampleSetupState.environment) },
                 onTestRecording = { state = state.copy(environment = state.environment.copy(notice = "샘플 녹음 테스트 완료")) },
                 onStart = { onStart(state) }, onHome = { onNavigate(AppNavDestination.Home) }, onNavigate = onNavigate))

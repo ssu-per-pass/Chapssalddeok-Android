@@ -80,13 +80,14 @@ fun InterviewRoomPhoneScreen(state: InterviewRoomUiState, actions: InterviewRoom
         }
         AppInterviewControlBar(
             statusTitle = when {
-                state.phase == RoomPhase.FINISHED && state.endedEarly -> "면접을 일찍 종료했어요"
+                state.phase == RoomPhase.FINISHED && state.endedEarly && state.hasAnswer -> "면접을 일찍 종료했어요"
+                state.phoneCall -> control.title
                 state.phase == RoomPhase.LISTENING && state.pausable -> "답변 녹음 중 · ${state.answerElapsedText}"
                 state.phase == RoomPhase.LISTENING -> "답변 녹음 중"
                 state.phase == RoomPhase.PROCESSING -> "답변을 정리하고 있어요"
                 else -> control.title
             },
-            statusDescription = state.notice ?: when (state.phase) {
+            statusDescription = if (state.phoneCall) control.description else state.notice ?: when (state.phase) {
                 RoomPhase.LISTENING -> "말을 마쳤다면 답변 완료를 눌러주세요."
                 RoomPhase.ASKING -> "질문이 끝나면 답변을 시작할 수 있어요."
                 else -> control.description

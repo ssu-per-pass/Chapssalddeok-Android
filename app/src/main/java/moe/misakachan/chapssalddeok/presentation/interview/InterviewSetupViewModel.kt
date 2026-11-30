@@ -64,8 +64,6 @@ class InterviewSetupViewModel(
     fun setMedia(value: InterviewMedia) = _uiState.update { it.copy(media = value) }
     fun setLength(value: InterviewLength) = _uiState.update { it.copy(length = value) }
     fun setFollowUp(value: Boolean) = _uiState.update { it.copy(followUp = value) }
-    fun setShowInterviewer(value: Boolean) = _uiState.update { it.copy(showInterviewer = value) }
-    fun setInterviewerFace(value: String) = _uiState.update { it.copy(interviewerFace = value) }
 
     /**
      * 권한을 확인(요청)한 결과. 카메라는 권한과 기기 카메라가 있어야 준비 완료이고,
@@ -155,8 +153,6 @@ class InterviewSetupViewModel(
             val config = RoomLaunchConfig(
                 practice = s.mode == InterviewModeOption.PRACTICE,
                 video = s.media == InterviewMedia.VIDEO,
-                immersive = s.showInterviewer,
-                face = s.interviewerFace,
                 jobRole = role,
             )
             starter.start(options, config).fold(

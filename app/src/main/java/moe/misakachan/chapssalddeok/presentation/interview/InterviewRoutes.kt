@@ -89,8 +89,6 @@ fun InterviewSetupRoute(
             onMediaChange = model::setMedia,
             onLengthChange = model::setLength,
             onFollowUpChange = model::setFollowUp,
-            onShowInterviewerChange = model::setShowInterviewer,
-            onInterviewerFaceChange = model::setInterviewerFace,
             onRetryEnvironment = ::checkEnvironment,
             onTestRecording = model::testRecording,
             onStart = model::start,
@@ -117,6 +115,17 @@ fun InterviewRoomRoute(
     val context = LocalContext.current
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) model.startAnswer() else model.onMicDenied()
+    }
+    val phoneMicLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        model.onMicPermission(ok)
+        if (!ok) model.onMicDenied()
+    }
+    // 전화면접은 버튼 없이 바로 듣기 시작하므로 방에 들어오면서 마이크 권한을 미리 받는다.
+    LaunchedEffect(state.phoneCall) {
+        if (state.phoneCall) {
+            if (context.granted(Manifest.permission.RECORD_AUDIO)) model.onMicPermission(true)
+            else phoneMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
     // 면접 중에는 화면이 꺼지지 않게 한다.
     val view = LocalView.current
@@ -146,13 +155,14 @@ fun InterviewRoomRoute(
         state = state,
         actions = InterviewRoomActions(
             onStartAnswer = {
-                if (context.granted(Manifest.permission.RECORD_AUDIO)) model.startAnswer() else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                if (context.granted(Manifest.permission.RECORD_AUDIO)) { model.onMicPermission(true); model.startAnswer() } else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
             },
             onEndAnswer = model::endAnswer,
             onPause = model::pause,
             onReplay = model::replay,
             onFinish = { confirmExit = true },
-            onViewReport = { onViewReport(sessionId) },
+            // 답한 내용이 없으면 리포트를 만들 수 없으니 홈으로 보낸다.
+            onViewReport = { if (state.hasAnswer) onViewReport(sessionId) else onExit() },
         ),
     )
 }

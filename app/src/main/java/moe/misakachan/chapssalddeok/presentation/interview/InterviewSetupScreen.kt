@@ -38,8 +38,6 @@ data class InterviewSetupUiState(
     val media: InterviewMedia = InterviewMedia.VIDEO,
     val length: InterviewLength = InterviewLength.MEDIUM,
     val followUp: Boolean = true,
-    val showInterviewer: Boolean = false,
-    val interviewerFace: String = "기본 면접관",
     val environment: EnvironmentCheck = EnvironmentCheck(),
     val userName: String = "",
     /** 면접을 서버에 만드는 중. */
@@ -60,8 +58,6 @@ data class InterviewSetupActions(
     val onMediaChange: (InterviewMedia) -> Unit = {},
     val onLengthChange: (InterviewLength) -> Unit = {},
     val onFollowUpChange: (Boolean) -> Unit = {},
-    val onShowInterviewerChange: (Boolean) -> Unit = {},
-    val onInterviewerFaceChange: (String) -> Unit = {},
     val onRetryEnvironment: () -> Unit = {},
     val onTestRecording: () -> Unit = {},
     val onStart: () -> Unit = {},

@@ -6,7 +6,7 @@ import moe.misakachan.chapssalddeok.domain.error.AppError
 /** 면접 WebSocket에서 오는 이벤트. */
 sealed interface InterviewEvent {
     /** 면접관 질문. 꼬리질문은 [depth]가 1~2이고 [number]는 기본 질문 번호와 같다. */
-    data class Question(val questionId: String, val seq: Int, val depth: Int, val number: Int, val total: Int, val text: String) : InterviewEvent
+    data class Question(val questionId: String, val seq: Int, val depth: Int, val number: Int, val total: Int, val text: String, val lead: String? = null) : InterviewEvent
 
     /** 꼬리질문 준비가 길어질 때 면접관이 하는 말. */
     data class Filler(val text: String) : InterviewEvent

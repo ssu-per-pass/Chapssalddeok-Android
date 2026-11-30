@@ -32,6 +32,10 @@ data class InterviewRoomUiState(
     val immersive: Boolean = false,
     val interviewerFace: String = "기본 면접관",
     val endedEarly: Boolean = false,
+    /** 전화면접: 버튼 없이 질문 뒤 바로 듣고, 말이 끝나면 자동으로 넘어간다. */
+    val phoneCall: Boolean = false,
+    /** 답변이 하나라도 인식됐는지. 없으면 리포트를 만들 수 없다. */
+    val hasAnswer: Boolean = false,
     /** 이어갈 수 없는 오류(한국어). 값이 있으면 면접방 대신 오류 화면을 보인다. */
     val error: String? = null,
     val errorRetryable: Boolean = false,
@@ -69,7 +73,7 @@ internal data class RoomControl(
 
 internal fun InterviewRoomUiState.control(): RoomControl = baseControl().let { if (notice != null) it.copy(description = notice) else it }
 
-private fun InterviewRoomUiState.baseControl(): RoomControl = when (phase) {
+private fun InterviewRoomUiState.baseControl(): RoomControl = if (phoneCall) phoneControl() else when (phase) {
     RoomPhase.ASKING -> RoomControl("질문을 듣고 있어요", "질문 재생 중에는 답변을 녹음하지 않아요.", primary = "질문 재생 중", primaryEnabled = false)
     RoomPhase.READY -> RoomControl("준비되면 답변을 시작해주세요", "아직 답변은 녹음되지 않아요.", primary = "답변 시작")
     RoomPhase.LISTENING -> RoomControl(
@@ -77,8 +81,24 @@ private fun InterviewRoomUiState.baseControl(): RoomControl = when (phase) {
         secondary = if (pausable) "일시정지" else null, primary = "답변 완료",
     )
     RoomPhase.PROCESSING -> RoomControl("녹음을 마치고 답변을 전송하고 있어요", "다음 질문을 준비하는 동안 잠시만 기다려주세요.", primary = "다음 질문 준비 중", primaryEnabled = false)
-    RoomPhase.FINISHED -> RoomControl("면접이 끝났어요", "수고하셨어요. 리포트에서 결과를 확인해보세요.", primary = "리포트 보기")
+    RoomPhase.FINISHED -> finishedControl()
 }
+
+/** 전화면접: 버튼 없이 면접관이 묻고 → 바로 듣고 → 말이 끝나면 넘어간다. 마이크 권한이 없을 때만 답변 시작 버튼이 남는다. */
+private fun InterviewRoomUiState.phoneControl(): RoomControl = when (phase) {
+    RoomPhase.ASKING -> RoomControl("면접관이 말하고 있어요", "질문이 끝나면 바로 대답하시면 돼요.")
+    RoomPhase.READY -> RoomControl("말씀해 주세요", "마이크를 허용하면 질문이 끝나자마자 바로 듣기 시작해요.", primary = "답변 시작")
+    RoomPhase.LISTENING -> RoomControl(
+        "듣고 있어요  $answerElapsedText", "말을 마치면 알아서 다음으로 넘어가요.", recording = true, primary = "답변 완료",
+    )
+    RoomPhase.PROCESSING -> RoomControl("잘 들었습니다", "잠시만 기다려 주세요.")
+    RoomPhase.FINISHED -> finishedControl()
+}
+
+/** 답이 하나도 없으면 리포트를 만들 수 없어서 홈으로 보낸다. */
+private fun InterviewRoomUiState.finishedControl(): RoomControl =
+    if (hasAnswer) RoomControl("면접이 끝났어요", "수고하셨어요. 리포트에서 결과를 확인해보세요.", primary = "리포트 보기")
+    else RoomControl("면접이 끝났어요", "답변한 내용이 없어 리포트는 만들지 않았어요.", primary = "홈으로")
 
 internal fun InterviewRoomUiState.speakerLabel(): String? = when (phase) {
     RoomPhase.ASKING -> "AI 면접관이 질문하고 있어요"

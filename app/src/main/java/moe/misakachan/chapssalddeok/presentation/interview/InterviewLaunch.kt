@@ -11,6 +11,8 @@ data class RoomLaunchConfig(
     val immersive: Boolean = false,
     val face: String = "기본 면접관",
     val jobRole: String = "",
+    /** 전화면접: 질문을 다 들려주면 곧바로 듣기 시작하고, 말이 끝나면 알아서 답변을 마친다. */
+    val phoneCall: Boolean = false,
 )
 
 /** 설정 화면이 만든 [RoomLaunchConfig]를 면접방으로 넘기는 메모리 보관소. 프로세스가 죽으면 기본값으로 열린다. */

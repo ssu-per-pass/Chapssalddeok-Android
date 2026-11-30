@@ -3,7 +3,6 @@ package moe.misakachan.chapssalddeok.presentation.interview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -11,21 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import moe.misakachan.chapssalddeok.ui.component.*
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
-
-@Composable
-internal fun InterviewerOptions(state: InterviewSetupUiState, actions: InterviewSetupActions) {
-    var choose by remember { mutableStateOf(false) }
-    AppSwitchRow("AI 면접관 얼굴 표시", state.showInterviewer, actions.onShowInterviewerChange,
-        description = "면접 중 AI 면접관의 얼굴을 화면에 보여드려요.")
-    if (state.showInterviewer) AppButton("면접관 얼굴 선택 · ${state.interviewerFace}", { choose = true },
-        variant = AppButtonVariant.Text, fullWidth = false)
-    if (choose) AlertDialog(onDismissRequest = { choose = false }, title = { Text("AI 면접관 얼굴 선택") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("기본 면접관", "웃는 찹쌀떡", "차분한 찹쌀떡").forEach { face ->
-                AppOptionCard(face, state.interviewerFace == face, { actions.onInterviewerFaceChange(face); choose = false })
-            }
-        } }, confirmButton = { AppButton("닫기", { choose = false }, variant = AppButtonVariant.Text) })
-}
 
 @Composable
 internal fun SetupEnvironmentPanel(state: InterviewSetupUiState, actions: InterviewSetupActions, modifier: Modifier = Modifier) {

@@ -130,8 +130,6 @@ class InterviewSetupViewModelTest {
         vm.setLength(InterviewLength.LONG)
         vm.setFollowUp(false)
         vm.setMode(InterviewModeOption.REAL)
-        vm.setShowInterviewer(true)
-        vm.setInterviewerFace("차분한 찹쌀떡")
         vm.start()
         assertEquals(
             InterviewOptions(resumeId = "r1", jobRole = "이력서 직무", mode = InterviewMode.MOCK, questionCount = 7, followUp = false),
@@ -139,7 +137,7 @@ class InterviewSetupViewModelTest {
         )
         assertEquals("sess", vm.uiState.value.startedSessionId)
         assertFalse(vm.uiState.value.starting)
-        assertEquals(RoomLaunchConfig(practice = false, video = true, immersive = true, face = "차분한 찹쌀떡", jobRole = "이력서 직무"), configs.get("sess"))
+        assertEquals(RoomLaunchConfig(practice = false, video = true, jobRole = "이력서 직무"), configs.get("sess"))
         vm.onStartedHandled()
         assertNull(vm.uiState.value.startedSessionId)
     }

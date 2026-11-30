@@ -299,4 +299,74 @@ class InterviewRoomViewModelTest {
         assertTrue(live.closed)
         assertFalse(recorder.recording)
     }
+
+    // ---- 전화면접·모른다고 답했을 때·답변 없음 ----
+
+    private fun loud() = ByteArray(8_000) { i -> if (i % 2 == 0) 0 else 40 } // 16bit 값 약 10240
+    private fun quiet() = ByteArray(8_000)
+
+    @Test fun questionLeadIsSpokenBeforeTheQuestion() = roomTest {
+        val vm = room()
+        live.emit(InterviewEvent.Question("q2", 2, 0, 2, 3, "다음 질문", lead = "괜찮아요."))
+        assertEquals(listOf("괜찮아요. 다음 질문"), speaker.spoken)
+        assertEquals("다음 질문", vm.state().question)
+    }
+
+    @Test fun phoneCallListensRightAfterTheQuestionWithoutAButton() = roomTest {
+        configs.put("sess", RoomLaunchConfig(practice = false, phoneCall = true))
+        val vm = room()
+        vm.onMicPermission(true)
+        live.emit(question())
+        assertEquals(RoomPhase.LISTENING, vm.state().phase)
+        assertEquals(listOf("start:q1"), live.sent)
+    }
+
+    @Test fun phoneCallWaitsForTheMicrophoneBeforeListening() = roomTest {
+        configs.put("sess", RoomLaunchConfig(practice = false, phoneCall = true))
+        val vm = room()
+        live.emit(question())
+        assertEquals(RoomPhase.READY, vm.state().phase)
+        vm.onMicPermission(true)
+        assertEquals(RoomPhase.LISTENING, vm.state().phase)
+    }
+
+    @Test fun phoneCallEndsTheAnswerWhenTheSpeakerGoesQuiet() = roomTest {
+        configs.put("sess", RoomLaunchConfig(practice = false, phoneCall = true))
+        recorder.chunks = List(4) { loud() } + List(8) { quiet() }
+        val vm = room()
+        vm.onMicPermission(true)
+        live.emit(question())
+        assertEquals(RoomPhase.PROCESSING, vm.state().phase)
+        assertTrue(live.sent.last().startsWith("end:q1"))
+    }
+
+    @Test fun phoneCallKeepsListeningWhileTheSpeakerPausesBriefly() = roomTest {
+        configs.put("sess", RoomLaunchConfig(practice = false, phoneCall = true))
+        recorder.chunks = List(4) { loud() } + List(3) { quiet() } + List(4) { loud() }
+        val vm = room()
+        vm.onMicPermission(true)
+        live.emit(question())
+        assertEquals(RoomPhase.LISTENING, vm.state().phase)
+    }
+
+    @Test fun answerWithoutAnyTranscriptHasNoReport() = roomTest {
+        val vm = room()
+        live.emit(question())
+        vm.finishEarly()
+        live.emit(InterviewEvent.Finished)
+        assertEquals(RoomPhase.FINISHED, vm.state().phase)
+        assertFalse(vm.state().hasAnswer)
+    }
+
+    @Test fun recognisedAnswerCountsTowardTheReport() = roomTest {
+        val vm = room()
+        live.emit(question())
+        live.emit(InterviewEvent.Transcript("q1", "안녕하세요"))
+        assertTrue(vm.state().hasAnswer)
+    }
+
+    @Test fun pcmRmsMeasuresLoudness() {
+        assertEquals(0.0, pcmRms(quiet()), 0.0)
+        assertTrue(pcmRms(loud()) > InterviewRoomViewModel.VOICE_RMS)
+    }
 }

@@ -49,7 +49,7 @@ internal fun HistoryItemDto.toDomain() = HistoryItem(
 )
 
 internal fun ServerEvent.toDomain(): InterviewEvent = when (this) {
-    is ServerEvent.Question -> InterviewEvent.Question(questionId, seq, depth, number, total, text)
+    is ServerEvent.Question -> InterviewEvent.Question(questionId, seq, depth, number, total, text, lead)
     is ServerEvent.Filler -> InterviewEvent.Filler(text)
     is ServerEvent.Transcript -> InterviewEvent.Transcript(questionId, text)
     is ServerEvent.Degraded -> InterviewEvent.Degraded(reason)

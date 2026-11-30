@@ -14,8 +14,8 @@ import moe.misakachan.chapssalddeok.ui.theme.*
 
 @Composable
 fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSetupActions) {
-    var environment by rememberSaveable { mutableStateOf(state.environment.cameraError != null || !state.environment.micDetected) }
-    var options by rememberSaveable { mutableStateOf(false) }
+    // 항상 면접 조건(1단계)에서 시작한다. 환경 점검은 조건을 고른 뒤 두 번째 단계로 간다.
+    var environment by rememberSaveable { mutableStateOf(false) }
     val hasConditions = state.selectedResume != null && state.jobRole.isNotBlank()
     BackHandler(environment) { environment = false }
     PhoneTaskScreen(
@@ -51,8 +51,6 @@ fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSe
             AppOptionCardGroup(InterviewLength.entries.map { AppOptionCardOption(it, "${it.minutes}분", "${it.questions}문항") },
                 state.length, actions.onLengthChange, columns = 3, compact = true)
             AppSwitchRow("꼬리질문", state.followUp, actions.onFollowUpChange, description = "기본 질문에 이어 추가 질문을 받아요.")
-            AppButton(if (options) "추가 설정 접기" else "면접관 얼굴 설정", { options = !options }, variant = AppButtonVariant.Secondary)
-            if (options) InterviewerOptions(state, actions)
         }
     }
 }

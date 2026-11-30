@@ -149,7 +149,7 @@ data class PhoneScheduleDto(
 @Serializable
 sealed interface ServerEvent {
     @Serializable @SerialName("question")
-    data class Question(val questionId: String, val seq: Int, val depth: Int, val number: Int, val total: Int, val text: String) : ServerEvent
+    data class Question(val questionId: String, val seq: Int, val depth: Int, val number: Int, val total: Int, val text: String, val lead: String? = null) : ServerEvent
 
     @Serializable @SerialName("filler")
     data class Filler(val text: String) : ServerEvent

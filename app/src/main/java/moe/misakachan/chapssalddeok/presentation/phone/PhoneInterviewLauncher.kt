@@ -23,6 +23,6 @@ class PhoneInterviewLauncher(
             ?: return Result.failure(AppError.fromCode("schedule_not_available"))
         val role = schedule.jobRole?.takeIf { it.isNotBlank() }
         val options = InterviewOptions(resumeId = schedule.resumeId, jobRole = role, mode = InterviewMode.PHONE, scheduleId = schedule.id)
-        return starter.start(options, RoomLaunchConfig(practice = false, video = false, immersive = false, jobRole = role.orEmpty()))
+        return starter.start(options, RoomLaunchConfig(practice = false, video = false, immersive = false, jobRole = role.orEmpty(), phoneCall = true))
     }
 }
