@@ -41,6 +41,7 @@ enum class AppButtonSize { Large, Small }
  * @param fullWidth true면 가로를 꽉 채우고, false면 내용 크기만큼만 차지한다
  * @param leadingIcon 글자 앞 아이콘(res/drawable)
  * @param trailingIcon 글자 뒤 아이콘
+ * @param textColor 지정하면 버튼 글자 색상을 덮어쓴다
  */
 @Composable
 fun AppButton(
@@ -54,6 +55,7 @@ fun AppButton(
     fullWidth: Boolean = true,
     @DrawableRes leadingIcon: Int? = null,
     @DrawableRes trailingIcon: Int? = null,
+    textColor: Color? = null,
 ) {
     val colors = AppTheme.colors
     val dimens = AppTheme.dimens
@@ -108,7 +110,7 @@ fun AppButton(
             CircularProgressIndicator(Modifier.size(18.dp), color = content, strokeWidth = 2.dp)
         } else {
             if (leadingIcon != null) AppIcon(leadingIcon, tint = content, size = 20.dp)
-            Text(text, style = textStyle, color = content)
+            Text(text, style = textStyle, color = textColor ?: content)
             if (trailingIcon != null) AppIcon(trailingIcon, tint = content, size = 20.dp)
         }
     }

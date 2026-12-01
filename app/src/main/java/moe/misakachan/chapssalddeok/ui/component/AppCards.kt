@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 
-/** 카드 바탕. Default=흰 바탕+테두리, Highlight=주황 옅은 바탕(안내·히어로), Soft=옅은 회색 바탕. */
-enum class AppCardStyle { Default, Highlight, Soft }
+/** 카드 바탕. Default=흰 바탕, Highlight=옅은 주황, Featured=테두리가 있는 옅은 주황, Soft=옅은 회색. */
+enum class AppCardStyle { Default, Highlight, Featured, Soft }
 
 /**
  * 디자인의 카드. [onClick]이 있으면 눌러서 이동하는 카드가 된다.
@@ -46,6 +46,7 @@ fun AppCard(
     val (background, border) = when (style) {
         AppCardStyle.Default -> colors.surface to colors.border
         AppCardStyle.Highlight -> colors.primarySoft to colors.primarySoft
+        AppCardStyle.Featured -> colors.primaryTint to colors.border
         AppCardStyle.Soft -> colors.surfaceSoft to colors.surfaceSoft
     }
     Column(

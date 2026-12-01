@@ -32,6 +32,7 @@ import moe.misakachan.chapssalddeok.ui.component.EmptyState
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.component.layout.PhoneNavigationShell
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
+import moe.misakachan.chapssalddeok.ui.preview.PhonePreviewFrame
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
@@ -82,11 +83,11 @@ fun ResumePhoneScreen(state: ResumeUiState, actions: ResumeActions) {
 @PreviewPhone
 @Composable
 private fun ResumePhonePreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { ResumePhoneScreen(sampleResumeState, ResumeActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { ResumePhoneScreen(sampleResumeState, ResumeActions()) } }
 }
 
 @PreviewPhone
 @Composable
 private fun ResumePhoneEmptyPreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { ResumePhoneScreen(emptyResumeState, ResumeActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { ResumePhoneScreen(emptyResumeState, ResumeActions()) } }
 }

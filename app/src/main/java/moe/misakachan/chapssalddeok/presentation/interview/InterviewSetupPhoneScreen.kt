@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import moe.misakachan.chapssalddeok.ui.component.*
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
+import moe.misakachan.chapssalddeok.ui.preview.PhonePreviewFrame
 import moe.misakachan.chapssalddeok.ui.theme.*
 
 
@@ -60,11 +61,11 @@ fun InterviewSetupPhoneScreen(state: InterviewSetupUiState, actions: InterviewSe
 @PreviewPhone
 @Composable
 private fun InterviewSetupPhonePreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { InterviewSetupPhoneScreen(sampleSetupState, InterviewSetupActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { InterviewSetupPhoneScreen(sampleSetupState, InterviewSetupActions()) } }
 }
 
 @PreviewPhone
 @Composable
 private fun InterviewSetupPhoneCameraErrorPreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { InterviewSetupPhoneScreen(cameraErrorSetupState, InterviewSetupActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { InterviewSetupPhoneScreen(cameraErrorSetupState, InterviewSetupActions()) } }
 }

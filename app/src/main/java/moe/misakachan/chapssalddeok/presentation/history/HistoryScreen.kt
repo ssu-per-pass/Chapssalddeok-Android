@@ -19,14 +19,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import moe.misakachan.chapssalddeok.ui.component.AppBadge
 import moe.misakachan.chapssalddeok.ui.component.AppBadgeShape
 import moe.misakachan.chapssalddeok.ui.component.AppCard
 import moe.misakachan.chapssalddeok.ui.component.AppIllustration
 import moe.misakachan.chapssalddeok.ui.component.AppScoreBar
 import moe.misakachan.chapssalddeok.ui.component.AppTone
-import moe.misakachan.chapssalddeok.ui.component.VerdictArt
+import moe.misakachan.chapssalddeok.ui.component.MascotFace
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
@@ -94,21 +96,21 @@ fun HistoryScreen(state: HistoryUiState, actions: HistoryActions = HistoryAction
 internal fun HistoryUiState.scoreBars(): List<AppScoreBar> =
     entries.take(8).reversed().map { AppScoreBar(it.date.takeLast(5), it.overallScore, it.pass) }
 
-/** 기록 한 줄 카드(두 화면 공통): 판정 그림, 날짜·직무, 점수 배지. */
+/** 폰 기록 한 줄 카드: 판정 그림, 날짜·직무, 점수 배지. */
 @Composable
 internal fun HistoryEntryCard(entry: HistoryEntry, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     AppCard(modifier, onClick = onOpen, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             when (entry.pass) {
-                true -> AppIllustration(VerdictArt.PassSmile.image, Modifier.size(52.dp))
-                false -> AppIllustration(VerdictArt.Fail.image, Modifier.size(52.dp))
-                null -> Unit
+                true -> AppIllustration(MascotFace.SmallYum.image, Modifier.size(52.dp))
+                false -> AppIllustration(MascotFace.SmallCry.image, Modifier.size(52.dp))
+                null -> if (entry.finished) AppIllustration(MascotFace.Worried.image, Modifier.size(52.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(entry.date, style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                Text(entry.jobRole, style = AppTheme.typography.bodySmall, color = AppTheme.colors.textPrimary)
+                Text(entry.date, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                Text(entry.jobRole, style = AppTheme.typography.bodyStrong.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold), color = AppTheme.colors.textPrimary)
                 Text(listOfNotNull(entry.time, entry.media, entry.questionCount?.let { "${it}문항" }).joinToString(" · "),
-                    style = AppTheme.typography.bodySmall, color = AppTheme.colors.textSecondary)
+                    style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
             }
             when (entry.pass) {
                 true -> AppBadge("찹쌀떡 · ${entry.overallScore}점", tone = AppTone.Primary, shape = AppBadgeShape.Pill)

@@ -21,6 +21,7 @@ import moe.misakachan.chapssalddeok.ui.component.AppMascot
 import moe.misakachan.chapssalddeok.ui.component.AppPage
 import moe.misakachan.chapssalddeok.ui.component.MascotFace
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
+import moe.misakachan.chapssalddeok.ui.preview.PhonePreviewFrame
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
@@ -37,5 +38,5 @@ fun LoginPhoneScreen(actions: LoginActions) {
 @PreviewPhone
 @Composable
 private fun LoginPhonePreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { LoginPhoneScreen(LoginActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame(userName = null) { LoginPhoneScreen(LoginActions()) } }
 }

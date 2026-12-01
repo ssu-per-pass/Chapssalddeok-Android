@@ -179,7 +179,7 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
         LocalProfileStatus provides (profile?.jobStatus?.takeIf { it.isNotBlank() } ?: "취업 준비 중"),
     ) {
 
-    val showPhoneTopBar = AppTheme.formFactor == AppFormFactor.Phone && (currentRoute ?: startRoute) !in setOf(Routes.ROOM, Routes.LOGIN)
+    val showPhoneTopBar = AppTheme.formFactor == AppFormFactor.Phone && (currentRoute ?: startRoute) != Routes.ROOM
     Column(
         Modifier.fillMaxSize().then(
             if (showPhoneTopBar) Modifier.background(AppTheme.colors.background).statusBarsPadding() else Modifier

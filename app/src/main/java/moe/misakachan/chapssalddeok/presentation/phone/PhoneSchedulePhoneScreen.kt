@@ -18,6 +18,7 @@ import moe.misakachan.chapssalddeok.ui.component.MascotFace
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.component.layout.PhoneNavigationShell
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
+import moe.misakachan.chapssalddeok.ui.preview.PhonePreviewFrame
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 
@@ -51,11 +52,11 @@ fun PhoneSchedulePhoneScreen(state: PhoneScheduleUiState, actions: PhoneSchedule
 @PreviewPhone
 @Composable
 private fun PhoneSchedulePhonePreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { PhoneSchedulePhoneScreen(samplePhoneScheduleState, PhoneScheduleActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { PhoneSchedulePhoneScreen(samplePhoneScheduleState, PhoneScheduleActions()) } }
 }
 
 @PreviewPhone
 @Composable
 private fun PhoneSchedulePhoneEmptyPreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { PhoneSchedulePhoneScreen(emptyPhoneScheduleState, PhoneScheduleActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { PhoneSchedulePhoneScreen(emptyPhoneScheduleState, PhoneScheduleActions()) } }
 }

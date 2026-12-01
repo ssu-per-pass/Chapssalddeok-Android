@@ -51,8 +51,9 @@ fun HistoryTabletScreen(state: HistoryUiState, actions: HistoryActions) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("총 ${entries.size}개의 연습", Modifier.weight(1f), color = AppTheme.colors.textSecondary)
                 AppButton(if (oldestFirst) "오래된순" else "최신순", { oldestFirst = !oldestFirst },
-                    variant = AppButtonVariant.Text, fullWidth = false)
-                AppButton("필터", { filters = !filters }, variant = AppButtonVariant.Text, fullWidth = false)
+                    variant = AppButtonVariant.Text, fullWidth = false, textColor = AppTheme.colors.textSecondary)
+                AppButton("필터", { filters = !filters }, variant = AppButtonVariant.Text, fullWidth = false,
+                    textColor = AppTheme.colors.textSecondary)
             }
             if (filters) AppCard {
                 AppSegmentedTabs(listOf("전체", HistoryEntry.MEDIA_MOCK, HistoryEntry.MEDIA_PHONE).map { AppTabOption(it, it) }, media, { media = it })
@@ -61,25 +62,29 @@ fun HistoryTabletScreen(state: HistoryUiState, actions: HistoryActions) {
             }
             HistoryLoadStatus(state, actions.onRetry)
             if (entries.isEmpty() && !state.loading && state.error == null) AppCard {
-                Column(Modifier.fillMaxWidth().height(560.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.fillMaxWidth().height(560.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                     AppIcon(AppIcons.NavHistory, tint = AppTheme.colors.primary, size = 64.dp)
                     Text("아직 첫 번째 연습을 기다리고 있어요", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
                     Text("모의면접을 마치면 이곳에 기록과 피드백이 쌓여요.", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
                     AppButton("첫 모의면접 시작하기", { actions.onNavigate(AppNavDestination.Interview) }, fullWidth = false)
                 }
             }
-            entries.forEach { entry ->
-                AppCard(Modifier.fillMaxWidth(), onClick = { actions.onOpen(entry) }) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(128.dp)) {
-                            Text(entry.date.replace("-", "."), style = AppTheme.typography.body, color = AppTheme.colors.textPrimary)
-                            Text(entry.time, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+            if (entries.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    entries.forEach { entry ->
+                        AppCard(Modifier.fillMaxWidth(), onClick = { actions.onOpen(entry) }) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.width(128.dp)) {
+                                    Text(entry.date.replace("-", "."), style = AppTheme.typography.body, color = AppTheme.colors.textPrimary)
+                                    Text(entry.time, style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("${entry.jobRole} 모의면접", style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
+                                    Text(listOfNotNull(entry.media, entry.duration).joinToString(" · "), style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                                }
+                                Text("›", color = AppTheme.colors.textSecondary)
+                            }
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${entry.jobRole} 모의면접", style = AppTheme.typography.bodyStrong, color = AppTheme.colors.textPrimary)
-                            Text(listOfNotNull(entry.media, entry.duration).joinToString(" · "), style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
-                        }
-                        Text("›", color = AppTheme.colors.textSecondary)
                     }
                 }
             }

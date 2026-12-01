@@ -3,23 +3,22 @@ package moe.misakachan.chapssalddeok.presentation.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import moe.misakachan.chapssalddeok.presentation.account.ProfileInitial
-import moe.misakachan.chapssalddeok.ui.component.AppLogo
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenProfile
-import moe.misakachan.chapssalddeok.ui.component.layout.LocalOpenSettings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import moe.misakachan.chapssalddeok.ui.component.AppBadge
 import moe.misakachan.chapssalddeok.ui.component.AppBadgeShape
 import moe.misakachan.chapssalddeok.ui.component.AppButton
@@ -37,10 +36,12 @@ import moe.misakachan.chapssalddeok.ui.component.AppPage
 import moe.misakachan.chapssalddeok.ui.component.AppPageHeader
 import moe.misakachan.chapssalddeok.ui.component.AppTone
 import moe.misakachan.chapssalddeok.ui.component.EmptyState
+import moe.misakachan.chapssalddeok.ui.component.InterviewHeroIllustration
 import moe.misakachan.chapssalddeok.ui.component.MascotFace
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.component.layout.PhoneNavigationShell
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
+import moe.misakachan.chapssalddeok.ui.preview.PhonePreviewFrame
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
@@ -53,31 +54,41 @@ import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
 fun HomePhoneScreen(state: HomeUiState, actions: HomeActions) {
     PhoneNavigationShell(selected = AppNavDestination.Home, onSelect = actions.onNavigate) {
         AppPage {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AppLogo(Modifier.weight(1f))
-                IconButton(onClick = LocalOpenSettings.current) {
-                    AppIcon(AppIcons.Settings, tint = AppTheme.colors.textSecondary, contentDescription = "설정")
-                }
-                IconButton(
-                    onClick = LocalOpenProfile.current,
-                    modifier = Modifier.semantics { contentDescription = "마이페이지" },
-                ) {
-                    ProfileInitial(state.userName, 36.dp)
-                }
-            }
             AppPageHeader(
                 title = if (state.userName.isBlank()) "찹쌀떡" else "${state.userName}님, 안녕하세요",
             )
             HomeLoadStatus(state, actions.onRetry)
-            AppCard(style = AppCardStyle.Highlight, spacing = 14.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("이력서로 면접 연습", style = AppTheme.typography.title, color = AppTheme.colors.textPrimary)
-                    }
-                    moe.misakachan.chapssalddeok.ui.component.InterviewHeroIllustration(100.dp)
+            AppCard(style = AppCardStyle.Featured, padding = 20.dp, spacing = 12.dp) {
+                val titleStyle = AppTheme.typography.title.copy(fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
+                val titleSecondLine = "나다운 답변을 찾아보세요."
+                val textMeasurer = rememberTextMeasurer()
+                val titleLineWidth = with(LocalDensity.current) {
+                    textMeasurer.measure(titleSecondLine, style = titleStyle, softWrap = false).size.width.toDp()
                 }
-                AppButton("모의면접 시작하기", actions.onStartInterview)
-                Text("약 10분 · 질문 5개", style = AppTheme.typography.caption, color = AppTheme.colors.textSecondary)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val narrowTitle = maxWidth < 82.dp + 8.dp + titleLineWidth
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "이력서 기반 AI 모의면접",
+                                style = AppTheme.typography.eyebrow.copy(fontSize = 10.sp, lineHeight = 15.sp, letterSpacing = 0.sp),
+                                color = AppTheme.colors.primary,
+                            )
+                            Text(
+                                if (narrowTitle) "실전처럼 연습하고,\n나다운 답변을\n찾아보세요." else "실전처럼 연습하고,\n$titleSecondLine",
+                                style = titleStyle,
+                                color = AppTheme.colors.textPrimary,
+                            )
+                            Text(
+                                "내 경험을 읽은 AI 면접관이\n꼬리질문까지 이어가요.",
+                                style = AppTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                                color = AppTheme.colors.textSecondary,
+                            )
+                        }
+                        InterviewHeroIllustration(82.dp)
+                    }
+                }
+                AppButton("모의면접 시작하기", actions.onStartInterview, Modifier.heightIn(min = 48.dp), size = AppButtonSize.Small)
             }
             ResumeSection(state.resume, actions.onManageResume)
             PracticeSection(state.practice, actions.onOpenReport)
@@ -161,11 +172,11 @@ private fun CallSection(call: HomeCall?, onCheck: () -> Unit) {
 @PreviewPhone
 @Composable
 private fun HomePhonePreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { HomePhoneScreen(sampleHomeState, HomeActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { HomePhoneScreen(sampleHomeState, HomeActions()) } }
 }
 
 @PreviewPhone
 @Composable
 private fun HomePhoneEmptyPreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { HomePhoneScreen(emptyHomeState, HomeActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { HomePhoneScreen(emptyHomeState, HomeActions()) } }
 }

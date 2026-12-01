@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.misakachan.chapssalddeok.R
 import moe.misakachan.chapssalddeok.ui.component.*
-import moe.misakachan.chapssalddeok.ui.component.layout.PhoneTopBar
 import moe.misakachan.chapssalddeok.ui.theme.*
 
 enum class AuthStage { Welcome, Login, Signup }
@@ -96,9 +95,11 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
             if (stage == AuthStage.Welcome) {
                 loginSteps.forEach { LoginStepRow(it) }
                 AppButton("로그인하고 시작하기", { stage = AuthStage.Login })
-                AppButton("회원가입", { stage = AuthStage.Signup }, variant = AppButtonVariant.Secondary)
                 AuthError(actions.auth.error)
-                AppButton("Google로 계속하기", actions.onGoogle, variant = AppButtonVariant.Soft, enabled = !busy, loading = busy)
+                GoogleContinueButton(actions.onGoogle, busy)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    PhoneSignupLink({ stage = AuthStage.Signup }, busy)
+                }
             } else {
                 if (!tablet && stage == AuthStage.Signup) {
                     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -131,7 +132,7 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
                 }, enabled = !busy, loading = busy)
                 if (!tablet && stage == AuthStage.Login) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        PhoneGoogleButton(actions.onGoogle, busy)
+                        GoogleContinueButton(actions.onGoogle, busy)
                         PhoneSignupLink({ stage = AuthStage.Signup }, busy)
                     }
                 } else if (!tablet && stage == AuthStage.Signup) {
@@ -139,9 +140,14 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
                         PhoneAuthLink("이미 계정이 있나요?  로그인", { stage = AuthStage.Login }, busy)
                     }
                 } else {
-                    if (stage == AuthStage.Login) AppButton("Google로 계속하기", actions.onGoogle, variant = AppButtonVariant.Soft, enabled = !busy)
-                    AppButton(if (stage == AuthStage.Signup) "이미 계정이 있나요? 로그인" else "아직 계정이 없나요? 회원가입",
-                        { stage = if (stage == AuthStage.Signup) AuthStage.Login else AuthStage.Signup }, variant = AppButtonVariant.Text, enabled = !busy)
+                    if (stage == AuthStage.Login) GoogleContinueButton(actions.onGoogle, busy)
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        PhoneAuthLink(
+                            if (stage == AuthStage.Signup) "이미 계정이 있나요?  로그인" else "아직 계정이 없나요?  회원가입",
+                            { stage = if (stage == AuthStage.Signup) AuthStage.Login else AuthStage.Signup },
+                            busy,
+                        )
+                    }
                 }
             }
         }
@@ -158,7 +164,6 @@ fun AuthFlowScreen(actions: LoginActions, initialStage: AuthStage = AuthStage.We
         }
     } else {
         Column(Modifier.fillMaxSize().background(AppTheme.colors.background).safeDrawingPadding().imePadding()) {
-            PhoneTopBar(userName = null, onSettings = {}, onProfile = {})
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 50.dp)) {
                 form()
             }
@@ -192,7 +197,7 @@ private fun PhoneLoginForm(
         }
         AppButton("로그인", { actions.onEmailLogin(email, password) }, enabled = !busy, loading = busy)
         Spacer(Modifier.height(12.dp))
-        PhoneGoogleButton(actions.onGoogle, busy)
+        GoogleContinueButton(actions.onGoogle, busy)
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PhoneSignupLink(onSignup, busy) }
     }
@@ -227,13 +232,13 @@ private fun PhoneWelcomeScreen(onLogin: () -> Unit, onSignup: () -> Unit, onGoog
         AuthError(error)
         AppButton("로그인하고 시작하기", onLogin, enabled = !busy)
         Spacer(Modifier.height(12.dp))
-        PhoneGoogleButton(onGoogle, busy)
+        GoogleContinueButton(onGoogle, busy)
         Spacer(Modifier.height(14.dp))
         PhoneSignupLink(onSignup, busy)
     }
 }
 @Composable
-private fun PhoneGoogleButton(onGoogle: () -> Unit, busy: Boolean) {
+private fun GoogleContinueButton(onGoogle: () -> Unit, busy: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp))
             .background(AppTheme.colors.surface).border(1.dp, AppTheme.colors.borderStrong, RoundedCornerShape(12.dp))

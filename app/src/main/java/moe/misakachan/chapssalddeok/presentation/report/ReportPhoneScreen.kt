@@ -28,6 +28,7 @@ import moe.misakachan.chapssalddeok.ui.component.VerdictBadge
 import moe.misakachan.chapssalddeok.ui.component.layout.AppNavDestination
 import moe.misakachan.chapssalddeok.ui.component.layout.PhoneNavigationShell
 import moe.misakachan.chapssalddeok.ui.preview.PreviewPhone
+import moe.misakachan.chapssalddeok.ui.preview.PhonePreviewFrame
 import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
 import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 import moe.misakachan.chapssalddeok.ui.theme.ChapssalddeokTheme
@@ -44,11 +45,11 @@ fun ReportPhoneScreen(state: ReportUiState, actions: ReportActions) {
 @PreviewPhone
 @Composable
 private fun ReportPhonePreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { ReportPhoneScreen(sampleReportState, ReportActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { ReportPhoneScreen(sampleReportState, ReportActions()) } }
 }
 
 @PreviewPhone
 @Composable
 private fun ReportPhoneFailPreview() {
-    ChapssalddeokTheme(AppFormFactor.Phone) { ReportPhoneScreen(failReportState, ReportActions()) }
+    ChapssalddeokTheme(AppFormFactor.Phone) { PhonePreviewFrame { ReportPhoneScreen(failReportState, ReportActions()) } }
 }
