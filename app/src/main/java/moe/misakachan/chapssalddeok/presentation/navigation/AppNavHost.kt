@@ -1,6 +1,14 @@
 package moe.misakachan.chapssalddeok.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.Modifier
+import moe.misakachan.chapssalddeok.ui.component.layout.PhoneTopBar
+import moe.misakachan.chapssalddeok.ui.theme.AppFormFactor
+import moe.misakachan.chapssalddeok.ui.theme.AppTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -171,7 +179,20 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
         LocalProfileStatus provides (profile?.jobStatus?.takeIf { it.isNotBlank() } ?: "취업 준비 중"),
     ) {
 
-    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: startRoute) {
+    val showPhoneTopBar = AppTheme.formFactor == AppFormFactor.Phone && (currentRoute ?: startRoute) !in setOf(Routes.ROOM, Routes.LOGIN)
+    Column(
+        Modifier.fillMaxSize().then(
+            if (showPhoneTopBar) Modifier.background(AppTheme.colors.background).statusBarsPadding() else Modifier
+        )
+    ) {
+    if (showPhoneTopBar) {
+        PhoneTopBar(
+            userName = userName.takeIf { authUser != null && (currentRoute ?: startRoute) != Routes.LOGIN },
+            onSettings = { nav.openAccountPage(Routes.ACCOUNT_SETTINGS) },
+            onProfile = { nav.openAccountPage(AccountSection.Profile.route()) },
+        )
+    }
+    NavHost(navController = nav, startDestination = initialFrame?.let { "debug/frame/$it" } ?: startRoute, modifier = Modifier.weight(1f)) {
         composable("debug/figma") { FigmaStatesScreen({ nav.navigate("debug/frame/$it") }, { nav.popBackStack() }) }
         composable("debug/frame/{nodeId}") { entry ->
             FigmaFrameScreen(entry.arguments?.getString("nodeId").orEmpty(), navigate,
@@ -263,6 +284,7 @@ fun AppNavHost(initialFrame: String? = null, pendingScheduleId: String? = null, 
                 onNavigate = navigate,
             )
         }
+    }
     }
     }
 }
