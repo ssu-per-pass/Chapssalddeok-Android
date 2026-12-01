@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="288dp" android:height="288dp">
+        <color android:color="@android:color/transparent" />
+    </item>
+    <!-- 288dp 캔버스 기준 125 × 39.34dp. 시스템이 아이콘을 축소하면 여백도 함께 축소된다. -->
+    <item>
+        <inset
+            android:insetLeft="28.30%"
+            android:insetRight="28.30%"
+            android:insetTop="43.17%"
+            android:insetBottom="43.17%"
+            android:drawable="@drawable/splash_wordmark" />
+    </item>
+</layer-list>

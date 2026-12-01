@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/primary" />
+    <!-- 125 × 58dp 텍스트 레이어 안에서 원본 워드마크의 비율을 유지한다. -->
+    <item android:width="125dp" android:height="58dp" android:gravity="center">
+        <layer-list>
+            <item
+                android:width="125dp"
+                android:height="39.34dp"
+                android:gravity="center"
+                android:drawable="@drawable/splash_wordmark" />
+        </layer-list>
+    </item>
+</layer-list>

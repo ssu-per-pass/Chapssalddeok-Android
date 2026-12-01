@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
     private var pendingScheduleId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_Chapssalddeok)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) pendingScheduleId = scheduleIdOf(intent)
