@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/mascot_face_small_smile"
+    android:insetLeft="24dp"
+    android:insetTop="31dp"
+    android:insetRight="24dp"
+    android:insetBottom="31dp" />
