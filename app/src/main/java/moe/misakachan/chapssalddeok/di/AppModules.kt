@@ -9,6 +9,7 @@ import moe.misakachan.chapssalddeok.data.auth.FirebaseTokenProvider
 import moe.misakachan.chapssalddeok.data.auth.GoogleSignIn
 import moe.misakachan.chapssalddeok.data.interview.RemoteInterviewRepository
 import moe.misakachan.chapssalddeok.data.phone.AndroidScheduleAlarms
+import moe.misakachan.chapssalddeok.data.phone.CallReadiness
 import moe.misakachan.chapssalddeok.data.phone.RemotePhoneScheduleRepository
 import moe.misakachan.chapssalddeok.domain.phone.PhoneScheduleSync
 import moe.misakachan.chapssalddeok.domain.phone.ScheduleAlarms
@@ -77,6 +78,7 @@ private val repositoryModule = module {
         AndroidScheduleAlarms(androidContext(), androidContext().getSharedPreferences(AndroidScheduleAlarms.FILE_NAME, Context.MODE_PRIVATE))
     }
     single<ScheduleAlarms> { get<AndroidScheduleAlarms>() }
+    single { CallReadiness(androidContext(), androidContext().getSharedPreferences(CallReadiness.FILE_NAME, Context.MODE_PRIVATE)) }
     single { PhoneScheduleSync(get(), get()) }
     single { PhoneInterviewLauncher(get(), get()) }
 }

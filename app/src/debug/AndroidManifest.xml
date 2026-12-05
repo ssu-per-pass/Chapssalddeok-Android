@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- 디버그 빌드 전용: adb로 전화 벨을 바로 울려 보기 위한 수신기.
+             adb로 "am broadcast"에 이 수신기와 예약 id extra(phone_schedule_id)를 주면 된다. -->
+        <receiver
+            android:name=".data.phone.DebugRingReceiver"
+            android:exported="true" />
+    </application>
+</manifest>

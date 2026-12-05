@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import moe.misakachan.chapssalddeok.domain.phone.ScheduleAlarms
+import org.koin.compose.koinInject
+import java.time.Instant
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +91,9 @@ fun ComponentGalleryScreen(onBack: () -> Unit, onDesignStates: () -> Unit = {}) 
                     formFactor, { chosen = it },
                 )
                 AppButton("내비게이션 틀 보기(전체 화면)", { page = GalleryPage.Shell }, variant = AppButtonVariant.Soft)
+                // 개발용: 10초 뒤 가짜 예약(debug-call)으로 전화를 울려 벨소리·전체 화면 전화 UI를 확인한다.
+                val alarms: ScheduleAlarms = koinInject()
+                AppButton("전화 벨 테스트 (10초 뒤)", { alarms.schedule("debug-call", Instant.now().plusSeconds(10)) }, variant = AppButtonVariant.Soft)
                 AppButton("Figma 화면 상태 재현", onDesignStates)
                 GalleryContent()
             }
