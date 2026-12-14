@@ -29,7 +29,7 @@
 
 ## 알려진 한계
 - 전화면접은 `setAlarmClock`으로 예약합니다. 권한 문제로 등록이 거부되면 `setAndAllowWhileIdle`로 대체하며, 이 경우 절전 상태에서 늦게 울릴 수 있습니다. [설치와 수신 확인](docs/SETUP.md) · [구현과 검증 범위](docs/REPORT.md)
-- 최종 발표의 기기 내 비언어 분석과 달리 PR #4 기준 카메라는 본인 미리보기에 사용합니다. [버전별 확인 범위](docs/SETUP.md#versions)를 참고하세요.
+- 카메라는 본인 미리보기와 자세·정면 응시 지표 전송 경로(`sendMetrics`)까지 구현했고, 분석 모델 연결은 다음 단계입니다. [기능별 브랜치](docs/SETUP.md#versions)를 참고하세요.
 - 리포트에서 내 답변 음성을 다시 재생하지 못합니다.
 - 계정 삭제 기능이 없습니다.
 - Firebase 콘솔에서 이메일/비밀번호 제공업체를 켜야 이메일 가입이 동작하고, Google 로그인은 SHA-1 등록과 `google-services.json`의 `oauth_client`가 필요합니다.
