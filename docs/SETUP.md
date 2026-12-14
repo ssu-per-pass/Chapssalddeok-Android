@@ -4,6 +4,22 @@
 
 이 안내서는 팀 저장소를 처음 받는 Android 개발자를 위한 문서입니다. 마지막 확인 단계는 **내가 방금 진행한 면접의 리포트를 기록에서 다시 여는 것**입니다.
 
+<a id="apk"></a>
+## APK로 먼저 실행하기
+
+1. 팀 저장소에 로그인하고 [v3 ZIP](artifacts/Chapssalddeok-v3.zip?raw=true)을 내려받아 압축을 풉니다.
+2. Android 10 이상 기기에서 `app-debug.apk`를 엽니다. 이미 같은 패키지의 다른 서명 빌드가 있으면 설치가 거절될 수 있습니다. 이 경우 별도 테스트 기기나 에뮬레이터를 사용합니다.
+3. 설치 후 네트워크를 연결하고 5단계의 첫 실행 확인으로 이동합니다. APK로 실행할 때는 별도의 Firebase 설정 파일을 넣을 필요가 없습니다.
+
+| 확인 항목 | 값 |
+| --- | --- |
+| 종류 | 팀 공유용 v3 디버그 빌드 · 앱 버전 1.0 · 코드 1 |
+| 패키지 | `moe.misakachan.chapssalddeok` |
+| 파일 확인 | APK Signature Scheme v2 검증 통과 |
+| 압축 해제한 APK의 SHA-256 | `a98813648d7131c11962254b10b6cd8ced4a4cd07ed25f54b419159baf664886` |
+
+PowerShell에서 `Get-FileHash .\app-debug.apk -Algorithm SHA256`으로 압축을 푼 파일을 대조할 수 있습니다. 해당 APK를 만든 정확한 소스 커밋은 확인되지 않았습니다.
+
 <a id="versions"></a>
 ## 발표 기능과 실행 버전
 
