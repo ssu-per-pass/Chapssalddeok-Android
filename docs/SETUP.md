@@ -1,4 +1,4 @@
-[찹쌀떡 홈](../README.md)　/　설치와 실행　/　[개발 보고서](REPORT.md)
+[찹쌀떡 홈](../README.md)　/　[실행 가이드](GUIDE.md)　/　설치와 빌드　/　[개발 보고서](REPORT.md)
 
 # 첫 면접까지 실행하기
 
@@ -40,7 +40,7 @@ cd Chapssalddeok-Phone
 git rev-parse --short HEAD
 ```
 
-[시연 순서와 확인 기준](DEMO.md) · [시스템 구조](REPORT.md)
+[앱 사용 방법](GUIDE.md) · [시스템 구조](REPORT.md)
 
 ## 1. 개발 환경 준비
 

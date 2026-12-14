@@ -1,4 +1,4 @@
-[찹쌀떡 홈](../README.md)　/　최종 보고서　/　[설치와 실행](SETUP.md)　/　[개발 보고서](REPORT.md)
+[찹쌀떡 홈](../README.md)　/　최종 보고서　/　[실행 가이드](GUIDE.md)　/　[설치와 빌드](SETUP.md)　/　[개발 보고서](REPORT.md)
 
 # 찹쌀떡 · 모바일 프로그래밍 3단계 최종 보고서
 
@@ -47,7 +47,7 @@
 
 ## 결과물
 
-- [APK 다운로드 (v3 ZIP)](artifacts/Chapssalddeok-v3.zip?raw=true) — 설치 방법은 [설치와 실행](SETUP.md#apk)
+- [APK 다운로드 (v3 ZIP)](artifacts/Chapssalddeok-v3.zip?raw=true) — 사용 방법은 [실행 가이드](GUIDE.md)
 - [태블릿 시연 영상 (약 2분)](artifacts/demo.mp4)
 - [Android 저장소](https://github.com/ssu-per-pass/Chapssalddeok-Android) · [Backend 저장소](https://github.com/ssu-per-pass/Chapssalddeok-Backend)
 - [회의록 8건](../회의록/)

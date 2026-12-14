@@ -1,4 +1,4 @@
-[찹쌀떡 홈](../README.md)　/　[설치와 실행](SETUP.md)　/　개발 보고서
+[찹쌀떡 홈](../README.md)　/　[실행 가이드](GUIDE.md)　/　[설치와 빌드](SETUP.md)　/　개발 보고서
 
 # 찹쌀떡 Android 개발 보고서
 
