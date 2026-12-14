@@ -1,6 +1,7 @@
 ![찹쌀떡 — 면접에 착 붙는 연습. SSU퍼패스 모바일 프로그래밍 팀 프로젝트](docs/slide-01.png)
 
 <p align="center">
+  <a href="docs/FINAL_REPORT.md"><strong>최종 보고서</strong></a>　·　
   <a href="docs/SETUP.md"><strong>설치하고 실행하기</strong></a>　·　
   <a href="docs/REPORT.md"><strong>개발 보고서</strong></a>　·　
   <a href="docs/DEMO.md">시연 가이드</a>　·　
@@ -16,6 +17,12 @@
 > **면접관**　괜찮아요. 조금 다르게 여쭤볼게요.
 
 질문에 막히면 한 번 더 쉽게 물어봅니다. 그래도 어렵다면 다음 질문으로 넘어갑니다. 같은 질문을 반복해서 받았던 사용자 경험을 개선한 사례입니다. [대화 처리 방식 읽기 →](docs/REPORT.md#conversation)
+
+### 결과물
+
+[최종 보고서 PDF](docs/FINAL_REPORT.pdf)　·　[APK 다운로드 (v3 ZIP)](docs/artifacts/Chapssalddeok-v3.zip?raw=true)　·　[태블릿 시연 영상 (2분)](docs/artifacts/demo.mp4)
+
+팀 공유용 v3 디버그 빌드입니다. ZIP에서 `app-debug.apk`를 꺼내 설치합니다. [설치 방법 및 서명 확인](docs/SETUP.md#apk)
 
 ## 면접 전부터 복습까지
 
