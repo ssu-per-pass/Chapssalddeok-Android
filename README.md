@@ -2,9 +2,9 @@
 
 <p align="center">
   <a href="docs/FINAL_REPORT.md"><strong>최종 보고서</strong></a>　·　
-  <a href="docs/SETUP.md"><strong>설치하고 실행하기</strong></a>　·　
+  <a href="docs/SETUP.md"><strong>설치와 빌드</strong></a>　·　
   <a href="docs/REPORT.md"><strong>개발 보고서</strong></a>　·　
-  <a href="docs/DEMO.md">시연 가이드</a>　·　
+  <a href="docs/GUIDE.md"><strong>실행 가이드</strong></a>　·　
   <a href="https://github.com/ssu-per-pass/Chapssalddeok-Backend">백엔드</a>
 </p>
 
@@ -72,9 +72,9 @@ Android 앱 (presentation → domain → data)  ──REST / WebSocket──▶ 
 | 문서 | 내용 |
 | --- | --- |
 | [최종 보고서](docs/FINAL_REPORT.md) | 모바일 프로그래밍 3단계 최종 보고서 요약과 PDF·Word 원본 |
-| [설치와 실행](docs/SETUP.md) | APK 설치, 소스 빌드, Firebase·서버 연결, 테스트 실행, 문제 해결 |
+| [실행 가이드](docs/GUIDE.md) | 앱 설치 후 이력서 등록부터 리포트·기록·전화면접까지 사용 방법 |
+| [설치와 빌드](docs/SETUP.md) | APK 설치, 소스 빌드, Firebase·서버 연결, 테스트 실행, 문제 해결 |
 | [개발 보고서](docs/REPORT.md) | 시스템 구조, 데이터 흐름, 문제 해결 과정 |
-| [시연 가이드](docs/DEMO.md) | 발표 시연 순서와 장면별 확인 기준 |
 | [회의록](회의록/) | 주 2회, 총 8회의 회의 기록 |
 
 ## SSU퍼패스
